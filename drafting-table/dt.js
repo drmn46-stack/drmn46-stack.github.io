@@ -257,6 +257,8 @@ function dimStatus() {
 
 /* ---------------- actions ---------------- */
 function needPen() {
+  if (easy() && !S.lt) { S.lt = 'vis'; S.pencil = CFG.pencil.vis; info('เลือกเส้นเต็มหนา + ดินสอ HB ให้', 'เปลี่ยนชนิดเส้นได้ที่แถบซ้าย ดินสอจะเปลี่ยนตามให้อัตโนมัติ'); renderToolbar(); }
+  if (easy() && S.lt && S.pencil !== CFG.pencil[S.lt] && !S.pencil) S.pencil = CFG.pencil[S.lt];
   if (!S.pencil) { info('เลือกดินสอก่อน (Pencil)', 'แตะ 2H, H หรือ HB ที่แถบซ้าย'); return false; }
   if (!S.lt) { info('เลือกชนิดเส้นก่อน (Line type)', 'เช่น เส้นร่าง เส้นเต็มหนา เส้นประ หรือเส้นศูนย์กลาง'); return false; }
   return true;
@@ -406,6 +408,7 @@ function renderOver() {
   // previews
   if (U.start) { s += `<circle class="snap" cx="${f2(U.start.p[0])}" cy="${f2(-U.start.p[1])}" r="${f2(r * 1.8)}" style="stroke:#ff8a00"/>`; const L = parseFloat(U.len); if (L > 0) { const back = parseFloat(U.back) || 0; const a = add(U.start.p, mul(U.start.e.u, -U.dir * back)); const b = add(a, mul(U.start.e.u, U.dir * L)); s += `<path class="prev" d="M${P(a)}L${P(b)}"/>`; } }
   if (U.connA) s += `<circle class="snap" cx="${f2(U.connA[0])}" cy="${f2(-U.connA[1])}" r="${f2(r * 1.8)}" style="stroke:#ff8a00"/>`;
+  if (U.dimBase && S.tool === 'dim') s += `<circle class="tgt" cx="${f2(U.dimBase[0])}" cy="${f2(-U.dimBase[1])}" r="${f2(r * 2)}" style="stroke:#7b3fe4"/>`;
   for (const p of U.dimPts) s += `<circle class="snap" cx="${f2(p[0])}" cy="${f2(-p[1])}" r="${f2(r * 1.8)}" style="stroke:#ff8a00"/>`;
   if (U.dimArc) s += `<path class="prev" d="${arcPath(U.dimArc.c, U.dimArc.r, 0, 360)}"/>`;
   gOver.innerHTML = s;
@@ -486,7 +489,7 @@ function coachCompute() {
     const pl = planPoint(tgt.c); if (pl) { REFQ = pl.steps[0].from; pl.steps.forEach((x, i) => pc(`ใช้บรรทัดสเกลหาจุดศูนย์กลาง: ${i ? 'จากเครื่องหมายที่ทำไว้' : 'จาก' + pname(x.from)} วัด ${fmt(x.d)} mm ${dirName(x.u)} แล้วทำเครื่องหมาย`, false)); }
     pc(`แตะจุดศูนย์กลาง (วงสีส้ม) กางวงเวียนรัศมี ${fmt(tgt.r)} mm ` + (full ? 'เขียนวงกลมเต็มวง' : `จากมุม ${fmt(nang(gap[0]))}° ถึง ${fmt(nang(gap[0]) + gap[1] - gap[0])}°`), false);
     markNow(st);
-    return { title: `${vn}: ${full ? 'วงกลม' : 'ส่วนโค้ง'} R${fmt(tgt.r)} (${LT[need].th})`, steps: st, why: need === 'hid' ? 'วงกลมนี้ถูกบัง จึงเขียนด้วยเส้นประ' : 'เขียนส่วนโค้งและวงกลมก่อนเส้นตรง แล้วจึงต่อเส้นตรงให้สัมผัส', ghost: { arc: { c: tgt.c, r: tgt.r, a0: gap[0], a1: gap[1] }, p: tgt.c, q: REFQ } };
+    return { title: `${vn}: ${full ? 'วงกลม' : 'ส่วนโค้ง'} R${fmt(tgt.r)} (${LT[need].th})`, steps: st, why: need === 'hid' ? 'วงกลมนี้ถูกบัง จึงเขียนด้วยเส้นประ' : 'เขียนส่วนโค้งและวงกลมก่อนเส้นตรง แล้วจึงต่อเส้นตรงให้สัมผัส', ghost: { arc: { c: tgt.c, r: tgt.r, a0: gap[0], a1: gap[1] }, p: tgt.c, q: REFQ }, auto: { kind: 'arc', mark: (planPoint(tgt.c) || { steps: [null] }).steps[0], type: need, c: isSnap(tgt.c) ? tgt.c : null, full, a0: nang(gap[0]), a1: nang(gap[0]) + gap[1] - gap[0] } };
   }
   const gap = cv.map.get(tgt.id).gap; const A = add(tgt.a, mul(tgt.u, gap[0])), B = add(tgt.a, mul(tgt.u, gap[1])); const L = gap[1] - gap[0];
   const tool = toolForAngle(tgt.ang);
@@ -495,7 +498,7 @@ function coachCompute() {
     pc('เลือก "ขอบตรงต่อจุด" (Straightedge) — มุมนี้ไม่ใช่มุมของฉาก', S.tool === 'conn');
     for (const X of [A, B]) { const pl = planPoint(X); if (pl) { REFQ = REFQ || pl.steps[0].from; pl.steps.forEach((x, i) => pc(`ใช้บรรทัดสเกล: ${i ? 'จากเครื่องหมายที่ทำไว้' : 'จาก' + pname(x.from)} วัด ${fmt(x.d)} mm ${dirName(x.u)} ทำเครื่องหมาย`, false)); } }
     pc('แตะจุดล่างก่อน แล้วแตะจุดบน เพื่อลากเส้นขึ้น', false); markNow(st);
-    return { title: `${vn}: ${LT[need].th}เอียง ยาว ${fmt(L)} mm`, steps: st, why: 'เส้นเอียงที่ไม่ใช่มุมมาตรฐานของฉาก ให้หาตำแหน่งปลายทั้งสองด้วยการวัดระยะ แล้วใช้ขอบตรงลากเส้นต่อจุด', ghost: { l: [A, B], p: A, q: REFQ || B } };
+    return { title: `${vn}: ${LT[need].th}เอียง ยาว ${fmt(L)} mm`, steps: st, why: 'เส้นเอียงที่ไม่ใช่มุมมาตรฐานของฉาก ให้หาตำแหน่งปลายทั้งสองด้วยการวัดระยะ แล้วใช้ขอบตรงลากเส้นต่อจุด', ghost: { l: [A, B], p: A, q: REFQ || B }, auto: { kind: 'conn', type: need } };
   }
   if (tool === 'tsq') pc('เลือกไม้ที (T-square)', S.tool === 'tsq');
   else if (tool === 'sqV') pc('เลือกฉาก 45° หรือฉาก 30°/60°', S.tool === 'sq45' || S.tool === 'sq30');
@@ -520,7 +523,8 @@ function coachCompute() {
   pc(`แตะจุดเริ่มบนขอบเครื่องมือ${back ? ` ใส่ "ถอยจุดเริ่ม" ${fmt(back)} mm` : ''} พิมพ์ความยาว ${fmt(L)} mm ทิศ ${dl} แล้วกด "ลากเส้น"`, false);
   markNow(st); if (REFQ) ghost.q = REFQ;
   if (S.hand === 'L' && tool === 'tsq') { ghost.p = B; }
-  return { title: `${vn}: ${LT[need].th} ยาว ${fmt(L)} mm`, steps: st, why: need === 'hid' ? 'ขอบนี้ถูกเนื้อวัสดุบังเมื่อมองจากทิศของภาพนี้ จึงเขียนเป็นเส้นประด้วยดินสอ H' : need === 'cen' ? 'เส้นศูนย์กลางยื่นเลยขอบรูปประมาณ 3 mm ทั้งสองข้าง' : tool === 'tsq' ? 'เส้นนอนทุกเส้นใช้ไม้ที ลากจากซ้ายไปขวา' : 'วางฉากบนขอบไม้ทีเสมอ ฉากจะได้มุมที่ถูกต้องเทียบกับเส้นนอน', ghost };
+  const auto = { kind: 'line', type: need, tool, ang: tgt.ang, p: isSnap(startP) ? startP : null, back, mark: !isSnap(startP) && pl ? pl.steps[0] : null };
+  return { title: `${vn}: ${LT[need].th} ยาว ${fmt(L)} mm`, steps: st, why: need === 'hid' ? 'ขอบนี้ถูกเนื้อวัสดุบังเมื่อมองจากทิศของภาพนี้ จึงเขียนเป็นเส้นประด้วยดินสอ H' : need === 'cen' ? 'เส้นศูนย์กลางยื่นเลยขอบรูปประมาณ 3 mm ทั้งสองข้าง' : tool === 'tsq' ? 'เส้นนอนทุกเส้นใช้ไม้ที ลากจากซ้ายไปขวา' : 'วางฉากบนขอบไม้ทีเสมอ ฉากจะได้มุมที่ถูกต้องเทียบกับเส้นนอน', ghost, auto };
 }
 function markNow(st) { const i = st.findIndex(x => !x.d); if (i >= 0) st[i].now = true; }
 
@@ -546,7 +550,7 @@ function renderSide() {
     h += '<div class="vp">' + Object.keys(TK.views).map(k => { const v = cv.byView[k] || [1, 1]; const p = Math.round(v[1] / v[0] * 100); return `<span>${esc(TK.views[k].name.split(' (')[0])}</span><span class="bar"><i style="width:${p}%"></i></span><span>${p}%</span>`; }).join('') + '</div>';
     h += `<ul class="goals">${TK.p.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul>`;
   } else if (U.side === 'coach') {
-    if (S.mode === 'tut') { const C = coachNext(); h += `<div class="coach"><h3>ขั้นต่อไป: ${esc(C.title)}</h3><ol>${C.steps.map((x, i) => `<li class="${x.d ? 'done' : x.now ? 'now' : ''}"><i>${x.d ? '✓' : i + 1}</i><span>${esc(x.t)}</span></li>`).join('')}</ol>${C.why ? `<div class="why">💡 ${esc(C.why)}</div>` : ''}</div>`; }
+    if (S.mode === 'tut') { const C = coachNext(); h += `<div class="coach">${C.auto ? '<button class="autob" data-auto="1">🪄 จัดเครื่องมือให้ (Auto setup)</button>' : ''}<h3>ขั้นต่อไป: ${esc(C.title)}</h3><ol>${C.steps.map((x, i) => `<li class="${x.d ? 'done' : x.now ? 'now' : ''}"><i>${x.d ? '✓' : i + 1}</i><span>${esc(x.t)}</span></li>`).join('')}</ol>${C.why ? `<div class="why">💡 ${esc(C.why)}</div>` : ''}</div>`; }
     else h += `<p>โหมดทดสอบไม่มีผู้ช่วยแนะนำขั้นตอน ระบบจะเตือนเมื่อทำผิดและหักคะแนนตามเกณฑ์</p>`;
     if (S.kind === 'ortho') { const ds = dimStatus(); h += `<h3 class="kan" style="font-size:14px;color:var(--bp);margin:12px 0 4px">การบอกขนาด ${ds.filter(x => x.ok).length}/${ds.length}</h3>`; if (S.mode === 'tut') h += `<p style="font-size:13px;margin:0">${ds.map(x => `<span style="display:inline-block;margin:2px 4px 2px 0;padding:1px 7px;border-radius:8px;background:${x.ok ? '#d8f5e5' : '#eef2f8'}">${x.ok ? '✓ ' : ''}${esc(x.rq.txt)}</span>`).join('')}</p>`; }
     h += `<h3 class="kan" style="font-size:14px;color:var(--bp);margin:12px 0 4px">ข้อผิดพลาดสะสม</h3><p style="font-size:13px;margin:0">${Object.keys(CATN).map(k => `${CATN[k]}: <b>${S.err[k]}</b>`).join('<br>')}</p>`;
@@ -561,10 +565,12 @@ function renderToolbar() {
   tb.querySelectorAll('[data-lt]').forEach(b => b.setAttribute('aria-pressed', S.lt === b.dataset.lt));
   tb.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === 'shield' ? S.shield : S.tool === b.dataset.tool));
   const dimB = tb.querySelector('[data-tool=dim]'); if (dimB) dimB.hidden = S.kind !== 'ortho';
+  const qk = tb.querySelector('.qk'); if (qk) { qk.hidden = !easy(); qk.querySelectorAll('[data-q]').forEach(b => { b.hidden = b.dataset.q === 'dim' && S.kind !== 'ortho'; const m = { h: S.tool === 'tsq', v: (S.tool === 'sq45' || S.tool === 'sq30') && U.edgePref === 'sqV', d45: S.tool === 'sq45' && U.edgePref === 'sqH', d30: S.tool === 'sq30' && U.edgePref === 'sqH' && (S.sq.o30 % 2 === 1), d60: S.tool === 'sq30' && U.edgePref === 'sqH' && (S.sq.o30 % 2 === 0), arc: S.tool === 'comp', mark: S.tool === 'scale', conn: S.tool === 'conn', dim: S.tool === 'dim', erase: S.tool === 'erase' }; b.setAttribute('aria-pressed', !!m[b.dataset.q]); }); }
 }
 function buildToolbar() {
   const tb = ROOT.querySelector('.dt-tools');
-  let h = '<h4>ดินสอ<span class="en">Pencil grade</span></h4><div class="g">';
+  let h = '<div class="qk"><h4>ต้องการเขียนอะไร?<span class="en">Quick choice (โหมดฝึก)</span></h4><div class="g">' + QUICK.map(([q, l, ic]) => `<button data-q="${q}" aria-pressed="false">${ic}<span>${l}</span></button>`).join('') + '</div></div>';
+  h += '<h4>ดินสอ<span class="en">Pencil grade</span></h4><div class="g">';
   for (const p of ['2H', 'H', 'HB']) h += `<button class="pen" data-pen="${p}" aria-pressed="false">${p}<small>${PEN[p]}</small></button>`;
   h += '</div><h4>ชนิดเส้น<span class="en">Line type</span></h4><div class="g one">';
   for (const t of ['cons', 'vis', 'hid', 'cen']) h += `<button class="lt" data-lt="${t}" aria-pressed="false">${LTICON(t)}<span>${LT[t].th}</span></button>`;
@@ -575,20 +581,91 @@ function buildToolbar() {
   tb.onclick = e => {
     const b = e.target.closest('button'); if (!b || !S || S.finished) return;
     if (b.dataset.pen) { S.pencil = b.dataset.pen; }
-    else if (b.dataset.lt) { S.lt = b.dataset.lt; if (S.pencil && CFG.pencil[S.lt] !== S.pencil && S.mode === 'tut') info('ดินสอที่เหมาะกับ' + LT[S.lt].th, `ใช้ ${CFG.pencil[S.lt]} (ตอนนี้เลือก ${S.pencil})`); }
+    else if (b.dataset.q) { quick(b.dataset.q); return; }
+    else if (b.dataset.lt) { const had = S.pencil; setLt(b.dataset.lt); if (easy() && had !== S.pencil) info('เลือกดินสอให้อัตโนมัติ', `${LT[S.lt].th} ใช้ดินสอ ${S.pencil} (โหมดทดสอบต้องเลือกเอง)`); }
     else if (b.dataset.tool) selectTool(b.dataset.tool);
     U.start = null; save(); renderAll();
   };
 }
 function selectTool(t) {
   if (t === 'shield') { S.shield = !S.shield; if (S.shield && S.tool !== 'erase') S.tool = 'erase'; info(S.shield ? 'วางแผ่นกันลบแล้ว' : 'เก็บแผ่นกันลบ', S.shield ? 'ทาบช่องของแผ่นกันลบให้ตรงเส้นที่จะลบ แล้วใช้ยางลบลบเฉพาะในช่อง' : ''); return; }
+  if ((t === 'sq45' || t === 'sq30') && !tsqHoriz() && easy()) ensureTsq();
   if ((t === 'sq45' || t === 'sq30') && !tsqHoriz()) { warn('tech', 'วางไม้ทีก่อนใช้ฉาก', 'ฉากต้องวางนั่งบนขอบบนของไม้ทีเสมอ จึงจะได้เส้นตั้งและมุมที่เที่ยงตรง เลือกไม้ทีแล้ววางหัวไม้ทีชิดขอบซ้ายของโต๊ะก่อน', { once: 'sqNoT' }); S.tool = 'tsq'; return; }
-  S.tool = t; U.comp = t === 'comp' ? (U.comp || { r: '', a0: '0', a1: '360', full: true }) : U.comp; U.connA = null; U.dimPts = []; U.dimArc = null; U.scaleRef = t === 'scale' ? U.scaleRef : null; U.protRef = t === 'prot' ? U.protRef : null;
+  S.tool = t; U.comp = t === 'comp' ? (U.comp || { r: '', a0: '0', a1: '360', full: true }) : U.comp; U.connA = null; U.dimPts = []; U.dimArc = null; U.dimBase = null; U.chainOff = null; U.scaleRef = t === 'scale' ? U.scaleRef : null; U.protRef = t === 'prot' ? U.protRef : null;
   if (t !== 'erase') S.shield = false;
   if (t === 'sq45' || t === 'sq30') { // place near the middle of the paper first time
     if (!S.once.sqPlaced) { S.sq.x = 150; S.once.sqPlaced = 1; }
   }
 }
+
+/* ---------------- easy mode (practice): quick choices, auto placement ---------------- */
+const easy = () => S && S.mode === 'tut';
+const QUICK = [
+  ['h', 'เส้นนอน', '<svg viewBox="0 0 30 24"><path d="M3 12h24" stroke="#222" stroke-width="2.6"/><path d="M22 8l5 4-5 4" fill="none" stroke="#0a7cc2" stroke-width="1.6"/></svg>'],
+  ['v', 'เส้นตั้ง', '<svg viewBox="0 0 30 24"><path d="M15 22V2" stroke="#222" stroke-width="2.6"/><path d="M11 7l4-5 4 5" fill="none" stroke="#0a7cc2" stroke-width="1.6"/></svg>'],
+  ['d45', 'เอียง 45°', '<svg viewBox="0 0 30 24"><path d="M5 21L24 3" stroke="#222" stroke-width="2.6"/><path d="M5 21h12" stroke="#1e7a6e" stroke-dasharray="2 1.5"/></svg>'],
+  ['d30', 'เอียง 30°', '<svg viewBox="0 0 30 24"><path d="M3 20L27 7" stroke="#222" stroke-width="2.6"/><path d="M3 20h18" stroke="#b2541c" stroke-dasharray="2 1.5"/></svg>'],
+  ['d60', 'เอียง 60°', '<svg viewBox="0 0 30 24"><path d="M9 22L21 2" stroke="#222" stroke-width="2.6"/><path d="M9 22h12" stroke="#b2541c" stroke-dasharray="2 1.5"/></svg>'],
+  ['arc', 'วงกลม/โค้ง', ICON.comp],
+  ['mark', 'วัดระยะ', ICON.scale],
+  ['conn', 'ต่อ 2 จุด', ICON.conn],
+  ['dim', 'บอกขนาด', ICON.dim],
+  ['erase', 'ลบเส้น', ICON.erase],
+];
+function ensureTsq() { const want = S.hand === 'R' ? 'L' : 'R'; if (S.tsq.att !== want) { S.tsq.att = want; if (!S.once.tsqY) { S.tsq.y = TK.starts[0].p[1] - 8; S.once.tsqY = 1; } info('วางไม้ทีให้แล้ว', `หัวไม้ทีชิดขอบ${want === 'L' ? 'ซ้าย' : 'ขวา'}ของโต๊ะ (Head on the ${want === 'L' ? 'left' : 'right'} edge) ซึ่งเป็นตำแหน่งที่ถูกต้องเสมอ`); } }
+function quick(q) {
+  U.q = q; U.start = null; U.connA = null; U.dimPts = []; U.dimArc = null;
+  if (q === 'h') { ensureTsq(); S.tool = 'tsq'; U.edgePref = 'tsq'; }
+  else if (q === 'v') { ensureTsq(); S.tool = S.tool === 'sq30' ? 'sq30' : 'sq45'; if (S.tool === 'sq45') S.sq.o45 = S.hand === 'R' ? 0 : 1; else S.sq.o30 = S.hand === 'R' ? 0 : 2; U.edgePref = 'sqV'; }
+  else if (q === 'd45') { ensureTsq(); S.tool = 'sq45'; S.sq.o45 = 1; U.edgePref = 'sqH'; }
+  else if (q === 'd30') { ensureTsq(); S.tool = 'sq30'; S.sq.o30 = 3; U.edgePref = 'sqH'; }
+  else if (q === 'd60') { ensureTsq(); S.tool = 'sq30'; S.sq.o30 = 2; U.edgePref = 'sqH'; }
+  else if (q === 'arc') selectTool('comp');
+  else if (q === 'mark') selectTool('scale');
+  else if (q === 'conn') selectTool('conn');
+  else if (q === 'dim') { selectTool('dim'); if (S.pencil !== '2H') { S.pencil = '2H'; info('เปลี่ยนเป็นดินสอ 2H ให้', 'เส้นบอกขนาดเป็นเส้นบาง ใช้ดินสอ 2H'); } }
+  else if (q === 'erase') { selectTool('erase'); S.shield = true; }
+  if ((S.tool === 'sq45' || S.tool === 'sq30') && !S.once.sqPlaced) { S.sq.x = 150; S.once.sqPlaced = 1; }
+  if (['h', 'v', 'd45', 'd30', 'd60', 'arc', 'conn'].includes(q) && !S.lt) { S.lt = 'vis'; S.pencil = CFG.pencil.vis; }
+  save(); renderAll();
+}
+function setLt(t) { S.lt = t; if (easy()) S.pencil = CFG.pencil[t]; }
+// move instruments so that an edge passes through P (animated)
+function autoPlace(P, pref) {
+  if (!tsqHoriz()) ensureTsq();
+  const toY = S.tool === 'tsq' ? P[1] : Math.max(CFG.board.y0 + 16, P[1] - 10);
+  let toX = S.sq.x;
+  if (S.tool !== 'tsq') { const y0 = toY; const tmp = S.tsq.y; S.tsq.y = y0; const q = sqGeom(); S.tsq.y = tmp;
+    if ((pref || 'sqV') === 'sqV') toX = P[0]; else toX = P[0] - q.s * q.a * (1 - (P[1] - y0) / q.b); }
+  const y1 = S.tsq.y, x1 = S.sq.x, t0 = performance.now(), D = 320;
+  return new Promise(res => { const step = now => { const k = Math.min(1, (now - t0) / D), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; S.tsq.y = y1 + (toY - y1) * e; S.sq.x = x1 + (toX - x1) * e; renderTools(); if (k < 1) requestAnimationFrame(step); else { S.tsq.y = toY; S.sq.x = toX; save(); renderAll(); res(); } }; requestAnimationFrame(step); });
+}
+function startAt(P, pref) {
+  const oe = onEdge(P, activeEdges().filter(e => !pref || e.k === pref)) || onEdge(P); if (!oe) return false;
+  U.start = { p: P, e: oe.e }; U.dir = 1; if (oe.e.k === 'tsq' && S.hand === 'L') U.dir = -1; renderAll(); focusLen(); return true;
+}
+// one click: pencil, line type, tool, orientation and placement for the coach's next line
+async function autoSetup() {
+  const C = coachNext(); const a = C && C.auto; if (!a) { info('ทำตามขั้นตอนในแท็บผู้ช่วย', C ? C.title : ''); return; }
+  if (a.mark && !(a.kind === 'line' && a.p) && !(a.kind === 'arc' && a.c)) { // first measure the start point with the scale
+    selectTool('scale'); S.scale = '1:1'; U.scaleRef = a.mark.from; const dirs = scaleDirs(); U.scaleDir = Math.max(0, dirs.findIndex(d => dot(d.u, a.mark.u) > 0.999)); U.scaleD = '';
+    save(); renderAll(); setTimeout(() => { const i = ROOT.querySelector('#dtSD'); if (i) i.focus(); }, 30);
+    info('ต้องวัดตำแหน่งจุดเริ่มก่อน', `วางบรรทัดสเกลที่${pname(a.mark.from)}ให้แล้ว พิมพ์ระยะ ${fmt(a.mark.d)} mm แล้วกด "ทำเครื่องหมาย" จากนั้นกด 🪄 อีกครั้ง`); return; }
+  S.lt = a.type; S.pencil = CFG.pencil[a.type];
+  if (a.kind === 'arc') { selectTool('comp'); if (a.c) { U.comp.c = a.c; U.comp.full = a.full; if (!a.full) { U.comp.a0 = String(Math.round(a.a0 * 10) / 10); U.comp.a1 = String(Math.round(a.a1 * 10) / 10); } } save(); renderAll(); setTimeout(() => { const i = ROOT.querySelector('#dtR'); if (i) i.focus(); }, 30); info('จัดเครื่องมือให้แล้ว', `ดินสอ ${S.pencil} · ${LT[a.type].th} · วงเวียน` + (a.c ? ' ปักที่จุดศูนย์กลางแล้ว พิมพ์รัศมีเอง' : ' ทำเครื่องหมายจุดศูนย์กลางก่อน')); return; }
+  if (a.kind === 'conn') { selectTool('conn'); save(); renderAll(); info('จัดเครื่องมือให้แล้ว', 'ขอบตรงต่อจุด: แตะจุดล่างแล้วแตะจุดบน'); return; }
+  ensureTsq(); U.q = null;
+  if (a.tool === 'tsq') { S.tool = 'tsq'; U.edgePref = 'tsq'; }
+  else if (a.tool === 'sqV') { if (S.tool !== 'sq30') S.tool = 'sq45'; if (S.tool === 'sq45') S.sq.o45 = S.hand === 'R' ? 0 : 1; else S.sq.o30 = S.hand === 'R' ? 0 : 2; U.edgePref = 'sqV'; }
+  else if (a.tool === 'sq45') { S.tool = 'sq45'; S.sq.o45 = orient45(a.ang); U.edgePref = 'sqH'; }
+  else { S.tool = 'sq30'; S.sq.o30 = orient30(a.ang); U.edgePref = 'sqH'; }
+  if (!S.once.sqPlaced) S.once.sqPlaced = 1;
+  renderAll();
+  if (a.p) { await autoPlace(a.p, U.edgePref); startAt(a.p, U.edgePref); if (a.back) { U.back = String(Math.round(a.back * 10) / 10); renderCtx(); } info('จัดเครื่องมือให้แล้ว', `ดินสอ ${S.pencil} · ${LT[a.type].th} · ${TOOLS[S.tool].th} วางที่จุดเริ่มแล้ว เหลือพิมพ์ความยาวแล้วกด "ลากเส้น"`); }
+  else info('จัดเครื่องมือให้แล้ว', 'ต้องทำเครื่องหมายจุดเริ่มด้วยบรรทัดสเกลก่อน (ดูขั้นตอนในแท็บผู้ช่วย)');
+}
+function autoOff() { const k = viewOfPt(U.dimPts[0]); if ((U.dimMode || 'par') === 'chain' && U.chainOff) return U.chainOff; return nextOff(k, U.dimKind, U.dimSide); }
+function nextOff(k, kind, side) { const o = live(S.dims).filter(d => (d.kind === kind) && d.side === side && viewOfPt(d.p1) === k).map(d => d.off); return o.length ? Math.max(...o) + 7 : 10; }
 
 /* ---------------- context bar (inputs per tool) ---------------- */
 function focusLen() { setTimeout(() => { const i = ROOT.querySelector('#dtLen'); if (i) { i.focus(); i.select(); } }, 30); }
@@ -598,17 +675,17 @@ function renderCtx() {
   let h = '';
   const t = S.tool;
   if (S.finished) h = '';
-  else if (!t) h = `<span class="hint">เลือกดินสอ ชนิดเส้น และเครื่องมือจากแถบซ้าย · ลากพื้นโต๊ะเพื่อเลื่อน · ปุ่ม + − ขยาย/ย่อ</span>`;
+  else if (!t) h = easy() ? `<span class="lab">เริ่มอย่างไร?</span><button class="b go" data-act="auto">🪄 จัดเครื่องมือให้สำหรับเส้นถัดไป</button><span class="hint">หรือกดปุ่ม "ต้องการเขียนอะไร?" ที่แถบซ้าย (เส้นนอน เส้นตั้ง เอียง 45° ...) ระบบจะเลือกเครื่องมือ ดินสอ และวางไม้ที/ฉากให้ แล้วแตะจุดเริ่มบนกระดาษ</span>` : `<span class="hint">เลือกดินสอ ชนิดเส้น และเครื่องมือจากแถบซ้าย · ลากพื้นโต๊ะเพื่อเลื่อน · ปุ่ม + − ขยาย/ย่อ</span>`;
   else if (t === 'tsq' && !S.tsq.att) h = `<span class="lab">วางหัวไม้ทีชิดขอบโต๊ะ:</span><span class="seg"><button class="b" data-att="L">ขอบซ้าย</button><button class="b" data-att="R">ขอบขวา</button><button class="b" data-att="T">ขอบบน</button></span><span class="hint">หัวไม้ที (Head) ต้องแนบสนิทกับขอบใช้งานของโต๊ะเสมอ จึงจะได้เส้นนอนขนานกันทุกเส้น</span>`;
   else if ((t === 'tsq' || t === 'sq45' || t === 'sq30')) {
     if (U.start) {
       const e = U.start.e; const fw = e.k === 'tsq' ? '→' : e.k === 'sqV' ? '↑' : (e.u[0] > 0 ? '↗' : '↖'); const bw = e.k === 'tsq' ? '←' : e.k === 'sqV' ? '↓' : (e.u[0] > 0 ? '↙' : '↘');
       h = `<span class="lab">ลากเส้นจาก ${ptxt(U.start.p)}</span><label>ความยาว <input id="dtLen" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(U.len)}"> mm</label><span class="seg" role="group" aria-label="ทิศทาง"><button class="b" data-dir="1" aria-pressed="${U.dir === 1}">${fw}</button><button class="b" data-dir="-1" aria-pressed="${U.dir === -1}">${bw}</button></span><label>ถอยจุดเริ่ม <input id="dtBack" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(U.back)}" placeholder="0"> mm</label><button class="b go" data-act="draw">ลากเส้น ✓</button><button class="b" data-act="cancel">ยกเลิก</button><span class="hint">ดินสอ ${S.pencil || '-'} · ${S.lt ? LT[S.lt].th : 'ยังไม่เลือกชนิดเส้น'} · "ถอยจุดเริ่ม" ใช้เมื่อเส้นเริ่มก่อนจุดที่แตะ เช่น เส้นศูนย์กลางยื่นเลยขอบ 3 mm</span>`;
-    } else if (t === 'tsq') h = `<span class="lab">ไม้ที (T-square)</span><span class="hint">ลากตัวไม้ทีขึ้น-ลงให้ขอบบนผ่านจุดที่ต้องการ (ดูดเข้าหาจุดอัตโนมัติ) แล้วแตะจุดบนขอบเพื่อเริ่มลากเส้นนอน</span><button class="b" data-act="detach">ย้ายหัวไม้ที</button>`;
+    } else if (t === 'tsq') h = easy() ? `<span class="lab">เส้นนอน · ไม้ที (T-square)</span><span class="hint" style="flex-basis:auto">👉 แตะจุดเริ่มบนกระดาษ ไม้ทีจะเลื่อนไปวางให้เอง</span><button class="b" data-act="auto">🪄 จัดให้ตามเส้นถัดไป</button>` : `<span class="lab">ไม้ที (T-square)</span><span class="hint">ลากตัวไม้ทีขึ้น-ลงให้ขอบบนผ่านจุดที่ต้องการ (ดูดเข้าหาจุดอัตโนมัติ) แล้วแตะจุดบนขอบเพื่อเริ่มลากเส้นนอน</span><button class="b" data-act="detach">ย้ายหัวไม้ที</button>`;
     else {
       const opts = t === 'sq45' ? [[0, '◣ ขอบตั้งซ้าย · เอียง 135°'], [1, '◢ ขอบตั้งขวา · เอียง 45°']] : [[0, '◣ ตั้งซ้าย · 120°'], [1, '◣ ตั้งซ้าย · 150°'], [2, '◢ ตั้งขวา · 60°'], [3, '◢ ตั้งขวา · 30°']];
       const cur = t === 'sq45' ? S.sq.o45 : S.sq.o30;
-      h = `<span class="lab">${TOOLS[t].th}</span><span class="seg" role="group" aria-label="การวางฉาก">${opts.map(([k, l]) => `<button class="b" data-or="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</span><span class="hint">ฉากนั่งบนขอบไม้ทีเสมอ ลากฉากซ้าย-ขวาให้ขอบผ่านจุด (ขอบสีส้มคือขอบที่ใช้ลากเส้น) แล้วแตะจุดบนขอบเพื่อเริ่ม · ${orientName()}</span>`;
+      h = `<span class="lab">${TOOLS[t].th}</span><span class="seg" role="group" aria-label="การวางฉาก">${opts.map(([k, l]) => `<button class="b" data-or="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</span>${easy() ? `<span class="seg">${[['sqV', 'ใช้ขอบตั้ง ↑'], ['sqH', 'ใช้ขอบเอียง']].map(([k, l]) => `<button class="b" data-ep="${k}" aria-pressed="${(U.edgePref || 'sqV') === k}">${l}</button>`).join('')}</span><span class="hint">👉 แตะจุดเริ่มบนกระดาษ ไม้ทีและฉากจะเลื่อนไปวางให้เอง · ${orientName()}</span>` : `<span class="hint">ฉากนั่งบนขอบไม้ทีเสมอ ลากฉากซ้าย-ขวาให้ขอบผ่านจุด (ขอบสีส้มคือขอบที่ใช้ลากเส้น) แล้วแตะจุดบนขอบเพื่อเริ่ม · ${orientName()}</span>`}`;
     }
   } else if (t === 'comp') {
     const C = U.comp;
@@ -622,11 +699,13 @@ function renderCtx() {
   else if (t === 'erase') h = `<span class="lab">ยางลบ (Eraser)</span><label><input type="checkbox" id="dtShield" ${S.shield ? 'checked' : ''}> วางแผ่นกันลบ (Erasing shield)</label><span class="hint">แตะเส้น เครื่องหมาย หรือขนาดที่ต้องการลบ · เส้นสีแดงมี ⚠ คือเส้นที่ผิดและต้องลบ</span>`;
   else if (t === 'dim') {
     const k = U.dimKind; const need = k === 'H' || k === 'V' ? 2 : 1;
+    const dm = U.dimMode || 'par';
     h = `<span class="lab">บอกขนาด</span><span class="seg">${[['H', 'แนวนอน ↔'], ['V', 'แนวตั้ง ↕'], ['D', 'Ø/R วงกลม']].map(([x, l]) => `<button class="b" data-dk="${x}" aria-pressed="${k === x}">${l}</button>`).join('')}</span>`;
+    if (k !== 'D') h += `<span class="seg">${[['par', 'แบบขนาน (Parallel)'], ['chain', 'แบบต่อเนื่อง (Chain)'], ['one', 'ทีละค่า']].map(([x, l]) => `<button class="b" data-dm="${x}" aria-pressed="${dm === x}">${l}</button>`).join('')}</span><span class="seg">${(k === 'H' ? [[1, 'ด้านบน'], [-1, 'ด้านล่าง']] : [[-1, 'ด้านซ้าย'], [1, 'ด้านขวา']]).map(([s, l]) => `<button class="b" data-ds="${s}" aria-pressed="${U.dimSide === s}">${l}</button>`).join('')}</span>`;
     const ready = k === 'D' ? !!U.dimArc : U.dimPts.length === 2;
-    if (!ready) h += `<span class="hint" style="flex-basis:auto">${k === 'D' ? 'แตะที่เส้นรอบวงกลมหรือส่วนโค้ง' : `แตะจุดที่ ${U.dimPts.length + 1} จาก 2 (มุมหรือจุดตัดของเส้น)`}</span>`;
+    if (!ready) h += `<span class="hint" style="flex-basis:auto">${k === 'D' ? 'แตะที่เส้นรอบวงกลมหรือส่วนโค้ง' : dm === 'one' ? `แตะจุดที่ ${U.dimPts.length + 1} จาก 2 (มุมหรือจุดตัดของเส้น)` : !U.dimBase ? (dm === 'par' ? '① แตะจุดอ้างอิง (Datum) เช่น มุมล่างซ้ายของภาพ' : '① แตะจุดเริ่มของโซ่ขนาด') : (dm === 'par' ? '② แตะจุดที่จะวัดจากจุดอ้างอิง (เส้นบอกขนาดจะเรียงขนานห่างกัน 7 mm ให้เอง)' : '② แตะจุดถัดไปของโซ่ขนาด')}</span>${U.dimBase && dm !== 'one' ? '<button class="b" data-act="newbase">เปลี่ยนจุดอ้างอิง</button>' : ''}`;
     else {
-      if (k !== 'D') h += `<span class="seg">${(k === 'H' ? [[1, 'ด้านบน'], [-1, 'ด้านล่าง']] : [[-1, 'ด้านซ้าย'], [1, 'ด้านขวา']]).map(([s, l]) => `<button class="b" data-ds="${s}" aria-pressed="${U.dimSide === s}">${l}</button>`).join('')}</span><label>ห่างขอบภาพ <input id="dtDO" type="number" inputmode="decimal" value="${esc(U.dimOff || '10')}"> mm</label>`;
+      if (k !== 'D') h += `<label>ห่างขอบภาพ <input id="dtDO" type="number" inputmode="decimal" value="${esc(U.dimOff || '10')}"> mm</label>`;
       h += `<label>ตัวเลขขนาด <input id="dtDV" type="number" inputmode="decimal" value="${esc(U.dimVal || '')}"></label><button class="b go" data-act="dimok">ใส่ขนาด ✓</button>`;
     }
     h += `<button class="b" data-act="cancel">ยกเลิก</button><span class="hint">ดินสอ 2H · เส้นบอกขนาดแรกห่างขอบรูป 10 mm เส้นถัดไปห่าง 7 mm · ตัวเลขคือขนาดจริงของชิ้นงาน (mm)</span>`;
@@ -643,14 +722,18 @@ function ctxEvents() {
       if (a !== (S.hand === 'R' ? 'L' : 'R')) warn('tool', 'วางหัวไม้ทีผิดด้าน', S.hand === 'R' ? 'ผู้ถนัดขวาวางหัวไม้ทีชิดขอบซ้ายของโต๊ะ มือซ้ายกดหัวไม้ทีให้แนบขอบ มือขวาลากดินสอ (ถ้าถนัดซ้าย เปลี่ยนที่การตั้งค่าเริ่มงาน)' : 'ผู้ถนัดซ้ายวางหัวไม้ทีชิดขอบขวาของโต๊ะ');
       S.tsq.att = a; if (!S.once.tsqY) { S.tsq.y = TK.starts[0].p[1] - 8; S.once.tsqY = 1; } save(); renderAll(); return; }
     if (b.dataset.act === 'detach') { S.tsq.att = null; if (S.tool !== 'tsq') S.tool = 'tsq'; save(); renderAll(); return; }
+    if (b.dataset.ep) { U.edgePref = b.dataset.ep; renderCtx(); return; }
     if (b.dataset.or != null) { if (S.tool === 'sq45') S.sq.o45 = +b.dataset.or; else S.sq.o30 = +b.dataset.or; U.start = null; save(); renderAll(); return; }
     if (b.dataset.dir) { U.dir = +b.dataset.dir; renderCtx(); renderOver(); return; }
     if (b.dataset.sdir != null) { U.scaleDir = +b.dataset.sdir; renderCtx(); renderTools(); return; }
-    if (b.dataset.dk) { U.dimKind = b.dataset.dk; U.dimPts = []; U.dimArc = null; U.dimSide = b.dataset.dk === 'V' ? -1 : 1; renderCtx(); renderOver(); return; }
-    if (b.dataset.ds) { U.dimSide = +b.dataset.ds; renderCtx(); return; }
+    if (b.dataset.dk) { U.dimKind = b.dataset.dk; U.dimPts = []; U.chainOff = null; U.dimArc = null; U.dimSide = b.dataset.dk === 'V' ? -1 : 1; renderCtx(); renderOver(); return; }
+    if (b.dataset.ds) { U.dimSide = +b.dataset.ds; U.chainOff = null; if (U.dimPts.length === 2) U.dimOff = String(autoOff()); renderCtx(); return; }
+    if (b.dataset.dm) { U.dimMode = b.dataset.dm; U.dimBase = null; U.dimPts = []; U.chainOff = null; renderCtx(); renderOver(); return; }
     const act = b.dataset.act;
-    if (act === 'draw') drawAlongEdge();
-    else if (act === 'cancel') { U.start = null; U.connA = null; U.dimPts = []; U.dimArc = null; renderAll(); }
+    if (act === 'auto') autoSetup();
+    else if (act === 'draw') drawAlongEdge();
+    else if (act === 'newbase') { U.dimBase = null; U.dimPts = []; U.chainOff = null; renderCtx(); renderOver(); }
+    else if (act === 'cancel') { U.dimBase = null; U.start = null; U.connA = null; U.dimPts = []; U.dimArc = null; renderAll(); }
     else if (act === 'arc') doArc();
     else if (act === 'mark') doScaleMark();
     else if (act === 'pmark') doProtMark();
@@ -705,6 +788,7 @@ function doConn(p) {
   addLine(A, B, 'conn');
 }
 function doDim() {
+  if (easy() && S.pencil !== '2H') { S.pencil = '2H'; info('เปลี่ยนเป็นดินสอ 2H ให้', 'เส้นบอกขนาดเป็นเส้นบาง ใช้ดินสอ 2H'); renderToolbar(); }
   if (S.pencil !== '2H') { warn('line', 'เส้นบอกขนาดใช้ดินสอ 2H', `ตอนนี้เลือกดินสอ ${S.pencil || '-'} เส้นบอกขนาด เส้นช่วย และหัวลูกศรเป็นเส้นบาง ใช้ 2H`, { once: 'dimpen' + S.n }); if (!S.pencil) return; }
   const val = parseFloat(U.dimVal); if (!(val > 0)) { info('พิมพ์ตัวเลขขนาด', 'ตัวเลขคือขนาดจริงของชิ้นงาน (mm) ไม่ใช่ระยะบนกระดาษ'); return; }
   let d;
@@ -717,10 +801,12 @@ function doDim() {
     if (Math.abs(val - meas / scaleFactor0()) > 0.05) d.err = { cat: 'dim', title: 'ตัวเลขขนาดไม่ตรงกับระยะจริง', msg: 'ตัวเลขที่เขียนต้องเท่ากับระยะจริงระหว่างจุดที่เลือก (มาตราส่วน 1:1) ตรวจจุดที่เลือกหรือตัวเลขอีกครั้ง' };
     if (viewOfPt(p1) !== viewOfPt(p2)) d.err = { cat: 'dim', title: 'บอกขนาดข้ามภาพ', msg: 'จุดทั้งสองต้องอยู่ในภาพเดียวกัน' };
     if (!d.err) { const w = dimWorld(d); if (live(S.dims).some(o => !o.err && (o.kind === 'H' || o.kind === 'V') && (() => { const x = dimWorld(o); return x && x.ax === w.ax && Math.abs(x.a - w.a) < .3 && Math.abs(x.b - w.b) < .3; })())) d.err = { cat: 'dim', title: 'บอกขนาดซ้ำ (Duplicate dimension)', msg: 'ขนาดหนึ่งค่าบอกเพียงครั้งเดียวในภาพที่เห็นรูปร่างชัดที่สุด ลบขนาดที่ซ้ำออก' }; }
-    if (!d.err) { if (off < 7.5) warn('tech', 'เส้นบอกขนาดชิดภาพเกินไป', 'เส้นบอกขนาดเส้นแรกควรห่างขอบรูปประมาณ 10 mm เพื่อให้อ่านง่ายและไม่ปนกับเส้นของชิ้นงาน', { once: 'dimoff' }); const k = viewOfPt(p1); if (live(S.dims).some(o => o.kind === d.kind && o.side === d.side && viewOfPt(o.p1) === k && Math.abs(o.off - off) < 6)) warn('tech', 'เส้นบอกขนาดอยู่ใกล้กันเกินไป', 'เส้นบอกขนาดที่ขนานกันควรห่างกันอย่างน้อย 6–8 mm และขนาดสั้นอยู่ด้านใน ขนาดยาวอยู่ด้านนอก', { once: 'dimsp' + S.n }); }
+    if (!d.err) { if (off < 7.5) warn('tech', 'เส้นบอกขนาดชิดภาพเกินไป', 'เส้นบอกขนาดเส้นแรกควรห่างขอบรูปประมาณ 10 mm เพื่อให้อ่านง่ายและไม่ปนกับเส้นของชิ้นงาน', { once: 'dimoff' }); const k = viewOfPt(p1); if (live(S.dims).some(o => o.kind === d.kind && o.side === d.side && viewOfPt(o.p1) === k && Math.abs(o.off - off) < 6 && (() => { const ax = d.kind === 'H' ? 0 : 1, a0 = Math.min(o.p1[ax], o.p2[ax]), a1 = Math.max(o.p1[ax], o.p2[ax]), b0 = Math.min(p1[ax], p2[ax]), b1 = Math.max(p1[ax], p2[ax]); return Math.min(a1, b1) - Math.max(a0, b0) > 0.3; })())) warn('tech', 'เส้นบอกขนาดอยู่ใกล้กันเกินไป', 'เส้นบอกขนาดที่ขนานกันควรห่างกันอย่างน้อย 6–8 mm และขนาดสั้นอยู่ด้านใน ขนาดยาวอยู่ด้านนอก', { once: 'dimsp' + S.n }); }
   }
   if (d.err) warn(d.err.cat, d.err.title, d.err.msg); else if (S.mode === 'tut') good('ใส่ขนาดแล้ว ✓', '');
-  S.dims.push(d); U.dimPts = []; U.dimArc = null; U.dimVal = ''; bump();
+  S.dims.push(d);
+  if (d.p1 && (U.dimMode || 'par') === 'chain' && !d.err) { U.dimBase = d.p2; U.chainOff = d.off; }
+  U.dimPts = []; U.dimArc = null; U.dimVal = ''; bump();
 }
 const scaleFactor0 = () => 1;
 
@@ -779,6 +865,7 @@ function tap(p, e) {
   if (t === 'tsq' || t === 'sq45' || t === 'sq30') {
     if (t === 'tsq' && !S.tsq.att) { info('วางหัวไม้ทีก่อน', 'เลือกขอบโต๊ะที่จะให้หัวไม้ทีแนบ ในแถบด้านล่าง'); return; }
     if (sn) { const oe = onEdge(sn.p); if (oe) { if (!needPen()) return; U.start = { p: sn.p, e: oe.e }; U.dir = 1; if (oe.e.k === 'tsq' && S.hand === 'L') U.dir = -1; renderAll(); focusLen(); return; }
+      if (easy()) { if (!needPen()) return; const P = sn.p; autoPlace(P, U.edgePref || (t === 'tsq' ? 'tsq' : 'sqV')).then(() => startAt(P, U.edgePref)); return; }
       const en = edgeNear(p, r * 0.7); if (!en) { warn('tech', 'จุดนี้ไม่อยู่บนขอบเครื่องมือ', t === 'tsq' ? 'เลื่อนไม้ทีขึ้น-ลงให้ขอบบนผ่านจุดก่อน แล้วจึงแตะจุดบนขอบเพื่อลากเส้น (ห้ามลากเส้นนอนโดยไม่มีไม้ทีรองรับ)' : 'เลื่อนฉากบนไม้ทีให้ขอบสีส้มผ่านจุดก่อน ถ้าจุดอยู่ต่ำกว่าไม้ที ให้เลื่อนไม้ทีลงมาก่อน', { once: 'offedge' + S.n }); return; } }
     const en = edgeNear(p, r * 0.7); if (en) { if (!needPen()) return; U.start = { p: en.q, e: en.e }; U.dir = 1; if (en.e.k === 'tsq' && S.hand === 'L') U.dir = -1; renderAll(); focusLen(); return; }
     info('แตะจุดบนขอบเครื่องมือ', 'ขอบสีส้มคือขอบที่ใช้ลากเส้น ลากตัวเครื่องมือเพื่อเลื่อนตำแหน่ง');
@@ -792,7 +879,12 @@ function tap(p, e) {
   if (t === 'dim') {
     if (U.dimKind === 'D') { let best = null, bd = r; for (const a of live(S.arcs)) { if (a.t === 'cons') continue; const d = Math.abs(dist(p, a.c) - a.r); if (d < bd) { bd = d; best = a; } } if (!best) { info('แตะที่เส้นรอบวง', ''); return; } U.dimArc = best; renderAll(); return; }
     if (!sn) { info('แตะมุมหรือจุดตัดของเส้น', 'เส้นช่วย (Extension line) ต้องเริ่มจากจุดบนชิ้นงาน'); return; }
-    if (U.dimPts.length >= 2) U.dimPts = []; U.dimPts.push(sn.p); renderAll(); if (U.dimPts.length === 2) setTimeout(() => { const i = ROOT.querySelector('#dtDV'); if (i) i.focus(); }, 30); return;
+    const dm = U.dimMode || 'par';
+    if (dm === 'one') { if (U.dimPts.length >= 2) U.dimPts = []; U.dimPts.push(sn.p); }
+    else if (!U.dimBase) { U.dimBase = sn.p; U.dimPts = []; }
+    else { if (dist(sn.p, U.dimBase) < 0.05) return; U.dimPts = [U.dimBase, sn.p]; }
+    if (U.dimPts.length === 2) U.dimOff = String(autoOff());
+    renderAll(); if (U.dimPts.length === 2) setTimeout(() => { const i = ROOT.querySelector('#dtDV'); if (i) i.focus(); }, 30); return;
   }
 }
 
@@ -908,6 +1000,7 @@ function boot() {
   buildToolbar(); ctxEvents(); setupPointer();
   ROOT.querySelector('.dt-zoom').onclick = e => { const b = e.target.closest('button'); if (!b) return; const v = U.view; const z = b.dataset.z; if (z === 'in') zoomAt(1.3, v.x + v.w / 2, v.y + v.h / 2); else if (z === 'out') zoomAt(1 / 1.3, v.x + v.w / 2, v.y + v.h / 2); else if (z === 'paper') fitPaper(); else fitBoard(); renderOver(); renderDraw(); };
   ROOT.querySelector('.dt-top').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.top; if (k === 'new') openStart(); else if (k === 'guide') openGuide(); else if (k === 'side') ROOT.querySelector('.dt-side').classList.toggle('open'); else if (k === 'submit') { if (S && S.finished) showResult(); else if (S) trySubmit(); } };
+  ROOT.querySelector('.dt-side .pane').onclick = e => { if (e.target.closest('[data-auto]')) { ROOT.querySelector('.dt-side').classList.remove('open'); autoSetup(); } };
   ROOT.querySelector('.dt-side .tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; U.side = b.dataset.tab; renderSide(); };
   new ResizeObserver(() => { applyView(); }).observe(svg);
   // initial task from URL or saved
