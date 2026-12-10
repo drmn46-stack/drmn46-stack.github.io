@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://drmn46-stack.github.io/sitemap.xml

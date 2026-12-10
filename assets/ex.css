@@ -1,0 +1,58 @@
+/* exercises section (แบบฝึก 90 ชิ้นงาน) */
+.exf{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--grid);padding:10px max(5vw,16px)}
+.exf .wrap{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.exf .grp{display:flex;flex-wrap:wrap;gap:6px}
+.exf button{font:inherit;font-size:14px;padding:4px 12px;border-radius:16px;border:1px solid var(--grid);background:var(--paper);color:var(--ink);cursor:pointer}
+.exf button[aria-pressed=true]{background:var(--bp);color:#fff;border-color:var(--bp)}
+.exf input{font:inherit;font-size:14px;padding:5px 12px;border-radius:16px;border:1px solid var(--grid);background:var(--bg);color:var(--ink);min-width:200px}
+.exf .cnt{font-size:14px;color:var(--mut);margin-left:auto}
+.exlv{margin-top:26px}.exlv>h2{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.excat>h3{margin:18px 0 8px;font-size:18px}.excat>h3 small{color:var(--mut);font-weight:500}
+.exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px}
+.excard{display:flex;flex-direction:column;border:1px solid var(--grid);border-radius:10px;overflow:hidden;text-decoration:none;color:var(--ink);background:var(--paper);transition:transform .15s,box-shadow .15s}
+.excard:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(13,59,142,.15)}
+.excard .th{background:#fff;aspect-ratio:4/3;display:grid;place-items:center;padding:8px}
+.excard .th img{max-width:100%;max-height:100%}
+.excard .cb2{padding:8px 10px 10px;display:flex;flex-direction:column;gap:2px}
+.excard .code{font:600 13px Kanit,sans-serif;color:var(--ln)}
+.excard b{font-size:15px;line-height:1.35}.excard .ce{font-size:12.5px;color:var(--mut);line-height:1.3}
+.excard.done .code::after{content:" ✓ ทำแล้ว";color:var(--ok);font-weight:500}
+.exempty{padding:20px;color:var(--mut)}
+.pdft td,.pdft th{text-align:left}
+.exhero2{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:520px}
+.exhero2 img{background:#fff;border-radius:8px;padding:6px;width:100%;aspect-ratio:4/3;object-fit:contain}
+/* single exercise page */
+.expage .two{align-items:start}
+.exsheet{background:#fff;border:1px solid var(--grid);border-radius:8px;padding:6px;box-shadow:0 2px 10px rgba(0,0,0,.06);overflow:auto}
+.exsheet svg.ws{min-width:640px}
+.extabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.extabs button{font:inherit;font-size:14px;padding:5px 14px;border-radius:16px;border:1px solid var(--grid);background:var(--paper);color:var(--ink);cursor:pointer}
+.extabs button[aria-pressed=true]{background:var(--bp);color:#fff;border-color:var(--bp)}
+.exviews{background:#fff;border-radius:8px;border:1px solid var(--grid);padding:10px}
+.exiso{background:#fff;border-radius:8px;border:1px solid var(--grid);padding:8px}
+.exnav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:22px}
+.exgoal{margin:6px 0 0;padding-left:1.2em}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.exmark{margin-top:10px}
+.ws{display:block;width:100%;height:auto;font-family:Sarabun,'IBM Plex Sans Thai',sans-serif;background:#fff;color:#000}
+.ws .k{stroke:#000;stroke-width:.5;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.ws .k2{stroke:#000;stroke-width:.7;fill:none}
+.ws .t,.ws .t2{stroke:#000;stroke-width:.25;fill:none;stroke-linecap:round}
+.ws .fa{stroke:#d22;stroke-width:.6;fill:none}
+.ws .h{stroke:#000;stroke-width:.35;fill:none;stroke-dasharray:2.5 1}
+.ws .c{stroke:#000;stroke-width:.25;fill:none;stroke-dasharray:7 1 1 1}
+.ws .ah{fill:#000;stroke:none}
+.ws .hf{stroke:none}
+.ws text{fill:#000;font-size:3.2px}
+.ws .tx.lab{font-size:4.2px;font-weight:600}
+.ws .tl{font-size:2.2px;fill:#333}
+.ws .tl.b{font-weight:600;fill:#000}
+.ws .tv{font-size:3.6px}.ws .tv.big{font-size:4.6px;font-weight:600}.ws .tv.en{font-size:3px;fill:#333}.ws .tv.b{font-size:4.6px;font-weight:600}.ws .tv.sm{font-size:3px}
+.ws .task{font-size:3.6px;font-weight:600}
+.ws .foot{font-size:2.4px;fill:#555}
+.ws .ansmark{font-size:4px;font-weight:700;fill:#c00}
+.ws .box{stroke:#666}
+.ws .iso{stroke-width:.4}
+.ws .tv.xs{font-size:2.7px}.ws .tv.sm2{font-size:3.8px}
+.ws.dwv,.ws.dwi{max-height:520px}
+@media(max-width:700px){.exf{position:static}.exgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
