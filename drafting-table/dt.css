@@ -346,6 +346,19 @@
 .dt.asg [data-top=new],.dt.asg [data-r=next]{display:none!important}
 .dt-modal .stu{display:inline-block;background:#fff4d6;border:1px solid #f0c75e;border-radius:8px;padding:4px 10px;color:#6b4a00}
 .dt-modal .grid .setH{grid-column:1/-1;margin:8px 0 0;font:600 15px Kanit,sans-serif;color:var(--bp);border-bottom:1px solid var(--ln);padding-bottom:3px}
+/* v23 free drawing */
+.dt.free .submit,.dt.free .pill:has(.prog),.dt.free [data-z=moveS]{display:none!important}
+.dt-side .fp h4{font:600 14.5px Kanit,sans-serif;color:var(--bp);margin:12px 0 6px}
+.dt-side .fp .fbtn{display:inline-flex;align-items:center;gap:6px;background:var(--bp);color:#fff;border-radius:9px;padding:8px 12px;font:600 14px Kanit,sans-serif;cursor:pointer}
+.dt-side .fp .frow{display:flex;flex-wrap:wrap;gap:6px}
+.dt-side .fp .frow .fbtn{background:#fff;color:var(--bp);border:1.5px solid var(--bp);padding:6px 10px;font-size:13px}
+.dt-side .fp .fgrid{display:flex;flex-wrap:wrap;gap:6px 12px;margin:6px 0;font-size:13.5px}
+.dt-side .fp .fgrid label{display:flex;align-items:center;gap:5px}
+.dt-side .fp input[type=text],.dt-side .fp select,.dt-side .fp input[type=number]{font:inherit;border:1.5px solid #b9c9e4;border-radius:7px;padding:4px 6px}
+.dt-side .fp .fchk{display:flex;align-items:center;gap:6px;margin:6px 0;font-size:14px}.dt-side .fp .fchk small{color:var(--mut)}
+.dt-side .fp .ref img{max-width:100%;display:block;border-radius:6px}
+.dt-side .fp .b{border:1.5px solid var(--bp);background:#fff;color:var(--bp);border-radius:9px;padding:6px 10px;font:600 13px Kanit,sans-serif;cursor:pointer}.dt-side .fp .b.go{background:var(--bp);color:#fff}
+.board .refimg{pointer-events:none}
 .ws{display:block;width:100%;height:auto;font-family:Sarabun,'Noto Sans Thai',sans-serif;background:#fff;color:#000}
 .ws .k{stroke:#000;stroke-width:.5;fill:none;stroke-linejoin:round;stroke-linecap:round}.ws .k2{stroke:#000;stroke-width:.7;fill:none}
 .ws .t,.ws .t2{stroke:#000;stroke-width:.25;fill:none;stroke-linecap:round}.ws .fa{stroke:#d22;stroke-width:.6;fill:none}
