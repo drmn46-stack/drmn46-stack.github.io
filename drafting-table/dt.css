@@ -248,6 +248,13 @@
 .dt.tbtop .dt-tools button svg{width:26px;height:20px}
 .dt.tbtop .dt-tools button.pen{min-height:44px;font-size:14px}
 .dt.tbtop .dt-tools h4{min-width:44px}.dt.tbtop .dt-tools h4 .en{display:none}
+/* v15: tool visibility + score strip */
+.dt.tfaint .board .gtool{opacity:.22}
+.dt.thide .board .gtool{display:none}
+.board .gscore .scb{fill:#fff5f5;stroke:#c62828;stroke-width:.3}
+.board .gscore .sct{font-size:3.2px;fill:#7a1f1f;font-family:Sarabun,'Noto Sans Thai',sans-serif}
+.board .gscore .scg{font-weight:700;fill:#c62828;font-size:3.6px}
+.board .gscore .sm2{font-size:2.4px}
 .ws{display:block;width:100%;height:auto;font-family:Sarabun,'Noto Sans Thai',sans-serif;background:#fff;color:#000}
 .ws .k{stroke:#000;stroke-width:.5;fill:none;stroke-linejoin:round;stroke-linecap:round}.ws .k2{stroke:#000;stroke-width:.7;fill:none}
 .ws .t,.ws .t2{stroke:#000;stroke-width:.25;fill:none;stroke-linecap:round}.ws .fa{stroke:#d22;stroke-width:.6;fill:none}
