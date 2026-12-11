@@ -258,12 +258,115 @@ function ellDist(e, p) { if (!inERange(e, ellParam(e, p), 2)) return 1e9; const 
 const arcPt = (a, deg) => [a.c[0] + a.r * Math.cos(deg * D2R), a.c[1] + a.r * Math.sin(deg * D2R)];
 const isSnap = p => snapPoints().some(q => dist(q.p, p) < 0.03);
 
+
+/* ---------------- AutoCAD-style ribbon + command line ---------------- */
+const QI = k => (QUICK.find(x => x[0] === k) || [])[2] || '';
+const RI = {
+  circle: '<svg viewBox="0 0 30 24"><circle cx="15" cy="12" r="9.5" fill="none" stroke="#222" stroke-width="1.8"/><path d="M15 12l7-6" stroke="#0a7cc2" stroke-width="1.2"/><circle cx="15" cy="12" r="1.6" fill="#ff8a00"/></svg>',
+  arc: '<svg viewBox="0 0 30 24"><path d="M4 20A13 13 0 0 1 26 12" fill="none" stroke="#222" stroke-width="1.9"/><circle cx="4" cy="20" r="1.7" fill="#ff8a00"/><circle cx="13" cy="7.6" r="1.7" fill="#ff8a00"/><circle cx="26" cy="12" r="1.7" fill="#ff8a00"/></svg>',
+  size: '<svg viewBox="0 0 30 24"><circle cx="11" cy="12" r="7" fill="none" stroke="#222" stroke-width="1.6"/><path d="M18 5l8 0M22 1v8" stroke="#0a7cc2" stroke-width="1.6"/><text x="22" y="22" font-size="7" text-anchor="middle" fill="#0a7cc2" font-family="sans-serif">R</text></svg>',
+  layers: '<svg viewBox="0 0 30 24"><path d="M15 3l11 5-11 5-11-5z" fill="#ffd54f" stroke="#7a5b00"/><path d="M4 12l11 5 11-5" fill="none" stroke="#0a7cc2" stroke-width="1.3"/><path d="M4 16l11 5 11-5" fill="none" stroke="#18a058" stroke-width="1.3"/></svg>',
+  guide: '<svg viewBox="0 0 30 24"><path d="M5 4h9a3 3 0 0 1 1 2v15a3 3 0 0 0-3-2H5zM25 4h-9a3 3 0 0 0-1 2v15a3 3 0 0 1 3-2h7z" fill="#e8f0ff" stroke="#0d3b8e" stroke-width="1.2"/></svg>',
+  classic: '<svg viewBox="0 0 30 24"><rect x="3" y="3" width="7" height="18" rx="1.5" fill="#dfe8f7" stroke="#0d3b8e"/><rect x="12" y="3" width="15" height="18" rx="1.5" fill="#fff" stroke="#0d3b8e"/></svg>',
+};
+// [id, EN, TH, icon, size(b=big), alias, flags]
+const RIB = () => [
+  { g: 'Draw', th: 'เขียน', it: [['line', 'Line', 'เส้น', ICON.line, 'b', 'L'], ['circle', 'Circle', 'วงกลม', RI.circle, 'b', 'C', { dd: [['cr', 'Center, Radius', 'ศูนย์กลาง + รัศมี'], ['cd', 'Center, Diameter', 'ศูนย์กลาง + Ø'], ['2p', '2-Point', '2 จุด'], ['3p', '3-Point', '3 จุด']] }], ['arc', 'Arc', 'ส่วนโค้ง', RI.arc, 'b', 'A', { dd: [['a3', '3-Point', 'ผ่าน 3 จุด'], ['cse', 'Center, Start, End', 'ศูนย์กลาง เริ่ม จบ'], ['cra', 'Center, Radius, Angle', 'ศูนย์กลาง รัศมี มุม']] }], ['ell', 'Ellipse', 'วงรี', ICON.ell, 's', 'EL'], ['xline', 'Xline', 'เส้นฉาย', ICON.proj, 's', 'XL'], ['conn', '2 Points', 'ต่อ 2 จุด', ICON.conn, 's', ''], ['hatch', 'Hatch', 'ลายตัด', ICON.hatch, 's', 'H', { asm: 1 }]] },
+  { g: 'Modify', th: 'แก้ไข', it: [['sel', 'Select', 'เลือก', ICON.sel, 's', 'SEL'], ['erase', 'Erase', 'ลบ', ICON.erase, 's', 'E'], ['trim', 'Trim', 'ตัดเส้นเกิน', QI('trim'), 's', 'TR'], ['extend', 'Extend', 'ยืด/หด', QI('extend'), 's', 'EX'], ['offset', 'Offset', 'เส้นขนาน', QI('offset'), 's', 'O'], ['rotate', 'Rotate', 'หมุน', QI('rotate'), 's', 'RO'], ['fillet', 'Fillet', 'มุมมน', ICON.fil, 's', 'F'], ['chamfer', 'Chamfer', 'ตัดมุม', QI('chamfer'), 's', 'CHA'], ['size', 'Edit size', 'แก้ขนาด', RI.size, 's', '']] },
+  { g: 'Annotation', th: 'บอกขนาด/ข้อความ', it: [['dim', 'Dimension', 'บอกขนาด', ICON.dim, 'b', 'DIM', { dd: [['A', 'Linear / Aligned', 'เส้นตรง (แตะ 2 จุด)'], ['H', 'Horizontal', 'แนวนอน ↔'], ['V', 'Vertical', 'แนวตั้ง ↕'], ['D', 'Radius / Diameter', 'รัศมี / Ø'], ['G', 'Angular', 'มุม ∠'], ['LA', 'Arc length', 'ความยาวโค้ง ⌒']] }], ['text', 'Text', 'ตัวหนังสือ', ICON.text, 'b', 'T'], ['ldr', 'Leader', 'เส้นชี้', ICON.ldr, 's', 'LE'], ['bal', 'Balloon', 'บอลลูน', ICON.bal, 's', '', { asm: 1 }], ['plist', 'Parts list', 'ตารางชิ้นส่วน', ICON.plist, 's', '', { asm: 1 }], ['lib', 'Std. parts', 'ชิ้นส่วนสำเร็จรูป', ICON.lib, 's', '', { asm: 1 }]] },
+  { g: 'Layers', th: 'เลเยอร์', it: [['layers', 'Layer Properties', 'เลเยอร์', RI.layers, 'b', 'LA'], ['curlay', '', '', '', 'w']] },
+  { g: 'Properties', th: 'คุณสมบัติเส้น', it: [['match', 'Match Properties', 'แปรงสี', ICON.match, 'b', 'MA'], ['props', '', '', '', 'w']] },
+  { g: 'Instruments', th: 'เครื่องมือเขียนแบบ', it: [['tsq', 'T-square', 'ไม้ที', ICON.tsq, 's', ''], ['sq45', '45° square', 'ฉาก 45°', ICON.sq45, 's', ''], ['sq30', '30/60° square', 'ฉาก 30°/60°', ICON.sq30, 's', ''], ['comp', 'Compass', 'วงเวียน', ICON.comp, 's', ''], ['scale', 'Scale', 'บรรทัดสเกล', ICON.scale, 's', 'DI'], ['prot', 'Protractor', 'โปรแทรกเตอร์', ICON.prot, 's', ''], ['shield', 'Shield', 'แผ่นกันลบ', ICON.shield, 's', ''], ['qline', 'Quick lines', 'เส้นด้วยไม้ที/ฉาก', QI('h'), 's', '', { tut: 1, dd: QUICK.filter(x => /^(h|v|d\d+)$/.test(x[0])).map(x => [x[0], x[1], '']) }]] },
+  { g: 'Utilities', th: 'อื่น ๆ', it: [['guide', 'Guide', 'คู่มือ', RI.guide, 's', ''], ['classic', 'Classic UI', 'หน้าจอแบบเดิม', RI.classic, 's', '']] },
+];
+function rbBtn([id, en, th, ic, sz, al, o]) {
+  o = o || {}; const tt = `${th} (${en})${al ? ' · คำสั่ง ' + al : ''}`;
+  return `<span class="rbi ${sz === 'b' ? 'big' : 'sm'}${o.dd ? ' hasdd' : ''}" data-rbw="${id}"${o.asm ? ' data-asm="1"' : ''}${o.tut ? ' data-tut="1"' : ''}><button data-rb="${id}" aria-pressed="false" title="${esc(tt)}">${ic}<span><b>${en}</b><small>${th}</small></span></button>${o.dd ? `<button class="dd" data-rbdd="${id}" aria-label="ตัวเลือก ${esc(th)}" title="ตัวเลือก">▾</button><div class="ddm" hidden>${o.dd.map(([k, a, b]) => `<button data-rb="${id}" data-sub="${k}">${esc(a)}${b ? `<small>${esc(b)}</small>` : ''}</button>`).join('')}</div>` : ''}</span>`;
+}
+function buildRibbon() {
+  const R = ROOT.querySelector('.dt-ribbon'); if (!R) return;
+  R.innerHTML = RIB().map(G => `<div class="rg" data-g="${G.g}"><div class="rb">${G.it.map(x => x[4] === 'w' ? (x[0] === 'curlay' ? '<div class="rbw"><label>เลเยอร์ปัจจุบัน<select data-rbs="lay"></select></label><label><input type="checkbox" data-rbs="colors"> แสดงสีตามเลเยอร์</label></div>' : `<div class="rbw"><div class="pens">ดินสอ ${['2H', 'H', 'HB'].map(p => `<button data-rbpen="${p}" aria-pressed="false" title="${PEN[p]}">${p}</button>`).join('')}</div><label>ชนิดเส้น<select data-rbs="lt">${['cons', 'vis', 'hid', 'cen', 'thin'].map(t => `<option value="${t}">${LT[t].th}</option>`).join('')}</select></label></div>`) : rbBtn(x)).join('')}</div><div class="rgt">${G.g} · ${G.th}</div></div>`).join('');
+  R.onclick = e => {
+    const dd = e.target.closest('[data-rbdd]'); if (dd) { const m = dd.parentNode.querySelector('.ddm'); const was = m.hidden; R.querySelectorAll('.ddm').forEach(x => x.hidden = true); m.hidden = !was; if (was) { const r = dd.parentNode.getBoundingClientRect(); m.style.left = Math.min(r.left, innerWidth - 200) + 'px'; m.style.top = r.bottom + 'px'; } return; }
+    const b = e.target.closest('button'); if (!b) return; R.querySelectorAll('.ddm').forEach(x => x.hidden = true);
+    if (b.dataset.rbpen) { if (!S || S.finished) return; S.pencil = b.dataset.rbpen; save(); renderAll(); return; }
+    if (b.dataset.rb) rbDo(b.dataset.rb, b.dataset.sub);
+  };
+  R.onchange = e => { const t = e.target; if (!S || S.finished) return; if (t.dataset.rbs === 'lt') { if (selObj() && (S.tool === 'sel' || !S.tool)) { changeType(selObj(), t.value); return; } setLt(t.value); save(); renderAll(); } else if (t.dataset.rbs === 'lay') { ensureLayers(); S.curLayer = t.value; save(); renderAll(); } else if (t.dataset.rbs === 'colors') { U.colors = t.checked; LS.set('dt-colors', U.colors ? 1 : 0); renderAll(); } };
+  document.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('.dt-ribbon .rbi')) ROOT.querySelectorAll('.dt-ribbon .ddm').forEach(x => x.hidden = true); });
+}
+const RBTOOL = { line: 'line', circle: 'comp', arc: 'comp', ell: 'ell', xline: 'proj', conn: 'conn', hatch: 'hatch', erase: 'erase', fillet: 'fil', chamfer: 'fil', dim: 'dim', text: 'text', ldr: 'ldr', bal: 'bal', lib: 'lib', match: 'match', tsq: 'tsq', sq45: 'sq45', sq30: 'sq30', comp: 'comp', scale: 'scale', prot: 'prot' };
+function rbActive(id) {
+  if (!S) return false; const t = S.tool;
+  if (id === 'circle') return t === 'comp' && U.comp && ['cr', 'cd', '2p', '3p', undefined].includes(U.comp.mode) && U.comp.full !== false && U.rbLast === 'circle';
+  if (id === 'arc') return t === 'comp' && U.rbLast === 'arc'; if (id === 'comp') return t === 'comp' && !['circle', 'arc'].includes(U.rbLast);
+  if (id === 'erase') return t === 'erase' && U.eraseMode !== 'trim'; if (id === 'trim') return t === 'erase' && U.eraseMode === 'trim';
+  if (id === 'fillet') return t === 'fil' && U.fil && U.fil.mode === 'f'; if (id === 'chamfer') return t === 'fil' && U.fil && U.fil.mode === 'c';
+  if (['offset', 'rotate', 'extend', 'size'].includes(id)) return t === 'sel' && U.selOp === { offset: 'off', rotate: 'rot', extend: 'ext', size: 'size' }[id];
+  if (id === 'sel') return t === 'sel' && !U.selOp; if (id === 'shield') return !!S.shield; if (id === 'layers') { const m = ROOT.querySelector('#dtLay'); return !!(m && !m.hidden); }
+  if (id === 'qline') return ['tsq', 'sq45', 'sq30'].includes(t) && !!U.q && /^(h|v|d\d+)$/.test(U.q);
+  return RBTOOL[id] === t && !(id === 'tsq' && U.q && /^(h|v|d\d+)$/.test(U.q));
+}
+function updateRibbon() {
+  const R = ROOT.querySelector('.dt-ribbon'); if (!R || !S || U.ui !== 'cad') return;
+  R.querySelectorAll('.rbi').forEach(w => { w.hidden = (w.dataset.asm && !TK.asm) || (w.dataset.tut && !easy()) || (S.kind === 'iso' && ['hatch'].includes(w.dataset.rbw)); const b = w.querySelector('[data-rb]'); if (b) b.setAttribute('aria-pressed', rbActive(w.dataset.rbw)); });
+  R.querySelectorAll('[data-rbpen]').forEach(b => b.setAttribute('aria-pressed', S.pencil === b.dataset.rbpen));
+  const lt = R.querySelector('[data-rbs=lt]'); if (lt && document.activeElement !== lt) { lt.value = S.lt || 'vis'; lt.querySelector('[value=thin]').hidden = !TK.asm; }
+  const ly = R.querySelector('[data-rbs=lay]'); if (ly && document.activeElement !== ly) { ensureLayers(); ly.innerHTML = `<option value="auto">อัตโนมัติตามชนิดเส้น</option>` + S.layers.map(L => `<option value="${esc(L.id)}">${esc(L.name)}</option>`).join(''); ly.value = S.curLayer || 'auto'; }
+  const co = R.querySelector('[data-rbs=colors]'); if (co) co.checked = !!U.colors;
+}
+function setUI(u) { U.ui = u; LS.set('dt-ui', u); ROOT.classList.toggle('cad', u === 'cad'); if (S) { renderAll(); setTimeout(() => { fitPaper(); renderAll(); }, 30); } info(u === 'cad' ? 'หน้าจอแบบ AutoCAD' : 'หน้าจอแบบเดิม', u === 'cad' ? 'คำสั่งอยู่ในริบบอนด้านบน (Draw, Modify, Annotation ...) พิมพ์คำสั่งได้ที่บรรทัดคำสั่งด้านล่าง กลับไปแบบเดิมได้ที่ "หน้าจอแบบเดิม" ในกลุ่มอื่น ๆ' : 'เครื่องมืออยู่แถบซ้าย กลับไปแบบ AutoCAD ได้ที่ปุ่มบนสุดของแถบซ้าย'); }
+function rbDo(id, sub) {
+  if (id === 'guide') { openGuide(); return; } if (id === 'classic') { setUI('classic'); return; } if (id === 'layers') { toggleLayers(); updateRibbon(); return; }
+  if (!S || S.finished) return; U.rbLast = id; U.start = null;
+  if (id === 'plist') { openPL(); return; }
+  if (id === 'qline') { quick(sub || 'h'); cmdEcho(''); return; }
+  if (id === 'circle' || id === 'arc' || id === 'comp') { selectTool('comp'); const C = U.comp; C.pts = []; if (id === 'circle') { C.mode = sub || (['cr', 'cd', '2p', '3p'].includes(C.mode) ? C.mode : 'cr'); C.full = true; C.a0 = '0'; C.a1 = '360'; } else if (id === 'arc') { const m = sub || (U.arcSub || 'a3'); U.arcSub = m; if (m === 'cra') { C.mode = 'cr'; C.full = false; if (C.a1 === '360') { C.a0 = '0'; C.a1 = '90'; } } else C.mode = m; } if (!S.lt) { S.lt = 'vis'; S.pencil = CFG.pencil.vis; } }
+  else if (id === 'size') { selectTool('sel'); U.selOp = 'size'; if (!selObj()) { U.sel = null; info('แก้ขนาด: แตะวงกลม ส่วนโค้ง เส้น หรือวงรี', 'แล้วพิมพ์ค่าใหม่ (R, Ø, ความยาว)'); } }
+  else if (id === 'xline') quick('proj');
+  else if (id === 'dim') { quick('dim'); if (sub && !(S.kind === 'iso' && sub !== 'A')) { U.dimG = { l: [] }; U.dimKind = sub; U.dimBase = null; U.dimAuto = null; U.dimFlip = null; U.dimAx = null; U.dimPts = []; U.chainOff = null; U.dimArc = null; U.dimSide = sub === 'V' ? -1 : 1; } }
+  else if (['tsq', 'sq45', 'sq30', 'scale', 'prot', 'shield'].includes(id)) { U.q = null; selectTool(id); }
+  else quick(id);
+  save(); renderAll(); cmdEcho(`${(RIB().flatMap(G => G.it).find(x => x[0] === id) || [])[1] || id}${sub ? ' (' + sub + ')' : ''}`.toUpperCase(), cmdPrompt());
+}
+const CMDS = { L: 'line', LINE: 'line', PL: 'line', PLINE: 'line', C: 'circle', CIRCLE: 'circle', A: 'arc', ARC: 'arc', EL: 'ell', ELLIPSE: 'ell', XL: 'xline', XLINE: 'xline', H: 'hatch', HATCH: 'hatch', E: 'erase', ERASE: 'erase', TR: 'trim', TRIM: 'trim', EX: 'extend', EXTEND: 'extend', O: 'offset', OFFSET: 'offset', RO: 'rotate', ROTATE: 'rotate', F: 'fillet', FILLET: 'fillet', CHA: 'chamfer', CHAMFER: 'chamfer', MA: 'match', MATCHPROP: 'match', DIM: 'dim', DLI: ['dim', 'A'], DIMLINEAR: ['dim', 'A'], DAL: ['dim', 'A'], DIMALIGNED: ['dim', 'A'], DAN: ['dim', 'G'], DIMANGULAR: ['dim', 'G'], DRA: ['dim', 'D'], DIMRADIUS: ['dim', 'D'], DDI: ['dim', 'D'], DIMDIAMETER: ['dim', 'D'], DAR: ['dim', 'LA'], DIMARC: ['dim', 'LA'], LE: 'ldr', LEADER: 'ldr', MLD: 'ldr', MLEADER: 'ldr', T: 'text', TEXT: 'text', DT: 'text', MT: 'text', MTEXT: 'text', LA: 'layers', LAYER: 'layers', SEL: 'sel', SELECT: 'sel', DI: 'scale', DIST: 'scale', BAL: 'bal' };
+const CMDTOG = { GRID: 'grid', SNAP: 'snap', SN: 'snap', ORTHO: 'ortho', POLAR: 'polar', OSNAP: 'osnap', OTRACK: 'otrack', HINT: 'hint' };
+function cmdPrompt() {
+  if (!S) return ''; const t = S.tool;
+  if (t === 'line') return U.ln && U.ln.p ? 'ระบุจุดถัดไป หรือพิมพ์ความยาว / @dx,dy / @L<มุม [C ปิดรูป / U ย้อน / Enter จบ]' : 'ระบุจุดแรก (Specify first point)';
+  if (t === 'comp') return ({ cr: 'แตะจุดศูนย์กลาง แล้วพิมพ์รัศมี', cd: 'แตะจุดศูนย์กลาง แล้วพิมพ์เส้นผ่านศูนย์กลาง', '2p': 'แตะ 2 จุดปลายเส้นผ่านศูนย์กลาง', '3p': 'แตะ 3 จุดบนวงกลม', a3: 'แตะจุดเริ่ม จุดผ่าน จุดจบ', cse: 'แตะศูนย์กลาง จุดเริ่ม จุดจบ' })[U.comp && U.comp.mode] || 'แตะจุดศูนย์กลาง';
+  if (t === 'erase') return U.eraseMode === 'trim' ? 'แตะส่วนของเส้นที่จะตัดออก (Select object to trim)' : 'แตะเส้นที่จะลบ (Select objects)';
+  if (t === 'fil') return 'แตะเส้นที่ 1 แล้วเส้นที่ 2 (Select first object)'; if (t === 'dim') return 'แตะจุดที่ 1 และจุดที่ 2 (Specify extension line origins)';
+  if (t === 'sel') return U.selOp ? 'แตะวัตถุที่จะแก้ไข (Select object)' : 'แตะวัตถุ (Select objects)'; if (t === 'text') return 'แตะตำแหน่งข้อความ'; if (t === 'ldr') return 'แตะจุดหัวลูกศร แล้วจุดวางข้อความ';
+  return '';
+}
+function cmdEcho(a, b) { const H = U.hist || (U.hist = []); if (a) H.push(a); if (b) H.push(b); while (H.length > 40) H.shift(); const el = ROOT.querySelector('.dt-cmd .hist'); if (el) el.innerHTML = H.slice(-3).map(x => `<div>${esc(x)}</div>`).join(''); }
+function cmdRun(raw) {
+  const v = String(raw || '').trim(); const V = v.toUpperCase();
+  if (!v) { if (S && S.tool === 'line' && U.ln && U.ln.p) { lnEnd(); cmdEcho('Command: (Enter) จบคำสั่ง'); return; } if (U.lastCmd) { cmdRun(U.lastCmd); return; } return; }
+  if (CMDTOG[V]) { aidToggle(CMDTOG[V]); cmdEcho('Command: ' + V); return; }
+  if (V === 'OS' || V === 'DS' || V === 'DSETTINGS') { U.aidSet = true; renderAidBar(); cmdEcho('Command: ' + V); return; }
+  if (V === 'U' || V === 'UNDO') { if (S && S.tool === 'line' && U.ln && U.ln.p) { lnUndo(); cmdEcho('Command: U'); } else cmdEcho('Command: U', 'ย้อนได้ระหว่างใช้คำสั่งเส้น (LINE) · ใช้ยางลบลบเส้นที่ไม่ต้องการ'); return; }
+  if (V === 'C' && S && S.tool === 'line' && U.ln && U.ln.p) { lnClose(); cmdEcho('Command: C (Close)'); return; }
+  const c = CMDS[V];
+  if (c) { U.lastCmd = V; cmdEcho('Command: ' + V); const [id, sub] = Array.isArray(c) ? c : [c]; rbDo(id, sub); return; }
+  if (S && S.tool === 'line' && U.ln && U.ln.p) { lnEnter(v); cmdEcho('» ' + v, cmdPrompt()); return; }
+  const cx = ROOT.querySelector('.dt-ctx'); const inp = cx && [...cx.querySelectorAll('input[type=text]')].find(i => !i.disabled && i.offsetParent); const go = cx && cx.querySelector('.b.go');
+  if (inp && go && /^[-+0-9.(@]/.test(v)) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); go.click(); cmdEcho('» ' + v); return; }
+  cmdEcho('Command: ' + V, `ไม่รู้จักคำสั่ง "${V}" ลองพิมพ์ L, C, A, EL, TR, EX, O, RO, F, CHA, E, DIM, DAN, DRA, LE, T, MA, LA, GRID, ORTHO, POLAR, OSNAP`);
+}
+function setupCmd() {
+  const i = ROOT.querySelector('#dtCmd'); if (!i) return; cmdEcho('Command:', 'พิมพ์คำสั่งแบบ AutoCAD ได้ เช่น L = เส้น, C = วงกลม, TR = ตัดเส้น แล้วกด Enter');
+  i.addEventListener('keydown', e => { if (e.key === 'Enter' || (e.key === ' ' && /^[A-Za-z]+$/.test(i.value))) { e.preventDefault(); const v = i.value; i.value = ''; cmdRun(v); } else if (e.key === 'Escape') { i.value = ''; if (S && U.ln && U.ln.p) lnEnd(); U.trk = []; cmdEcho('*Cancel*'); i.blur(); } });
+  document.addEventListener('keydown', e => { if (U.ui !== 'cad' || !S || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || !/[A-Za-z]/.test(e.key)) return; const t = e.target; if (t && (t.matches('input,textarea,select') || t.isContentEditable)) return; if (ROOT.querySelector('.dt-modal:not([hidden])')) return; i.focus(); });
+}
+
 /* ---------------- drafting aids: GRID / SNAP / ORTHO / POLAR / OSNAP / OTRACK ---------------- */
 const OSK = { end: ['□', 'ปลายเส้น', 'Endpoint'], mid: ['△', 'กึ่งกลาง', 'Midpoint'], int: ['✕', 'จุดตัด', 'Intersection'], cen: ['◯', 'จุดศูนย์กลาง', 'Center'], qua: ['◇', 'จุดควอดแรนต์', 'Quadrant'], tan: ['⌒', 'จุดสัมผัส', 'Tangent'], per: ['⊥', 'ตั้งฉาก', 'Perpendicular'], nea: ['⧗', 'ใกล้สุดบนเส้น', 'Nearest'] };
-const AID0 = { gsp: 5, snap: 0, ssp: 1, ortho: 0, polar: 1, pinc: 15, osnap: 1, os: { end: 1, mid: 1, int: 1, cen: 1, qua: 1, tan: 1, per: 1, nea: 0 }, otrack: 1 };
+const AID0 = { gsp: 5, snap: 0, ssp: 1, ortho: 0, polar: 1, pinc: 15, osnap: 1, os: { end: 1, mid: 1, int: 1, cen: 1, qua: 1, tan: 1, per: 1, nea: 0 }, otrack: 0 };
 const FREE_T = ['line', 'proj', 'text', 'lib', 'ldr'];
-function aid() { if (!U.aid) { const o = LS.get('dt-aid', null) || {}; U.aid = { ...AID0, ...o, os: { ...AID0.os, ...(o.os || {}) } }; } return U.aid; }
-function saveAid() { LS.set('dt-aid', U.aid); }
+function aid() { if (!U.aid) { const o = LS.get('dt-aid2', null) || {}; U.aid = { ...AID0, ...o, os: { ...AID0.os, ...(o.os || {}) } }; } return U.aid; }
+function saveAid() { LS.set('dt-aid2', U.aid); }
 const rd3 = q => [Math.round(q[0] * 1000) / 1000, Math.round(q[1] * 1000) / 1000];
 const aStep = () => aid().snap ? aid().ssp : .5;
 const rStep = v => { const st = aStep(); return Math.round(Math.round(v / st) * st * 1000) / 1000; };
@@ -308,7 +411,7 @@ function aim(p, r, base) {
   return { p: [rStep(p[0]), rStep(p[1])], k: A.snap ? 'grid' : null };
 }
 function aidMarker(h, k, r) {
-  const x = f2(h[0]), y = f2(-h[1]), m = r * 1.5, M = f2(m), M2 = f2(2 * m);
+  const x = f2(h[0]), y = f2(-h[1]), m = r * 2, M = f2(m), M2 = f2(2 * m);
   let g = '';
   if (k === 'end' || k === 'start' || k === 'mark') g = `<rect class="osm" x="${f2(h[0] - m)}" y="${f2(-h[1] - m)}" width="${M2}" height="${M2}"/>`;
   else if (k === 'mid') g = `<path class="osm" d="M${x} ${f2(-h[1] - m * 1.15)}l${f2(m * 1.15)} ${f2(m * 1.9)}h${f2(-m * 2.3)}z"/>`;
@@ -335,7 +438,7 @@ function aidOverlay(r) {
 function renderAidBar() {
   const b = ROOT.querySelector('.dt-aid'); if (!b) return; const A = aid();
   const it = [['grid', 'GRID', 'กริด ' + fmt(A.gsp), U.grid, 'F7', 'แสดงเส้นกริด (ระยะตั้งได้ที่ ⚙)'], ['snap', 'SNAP', 'กระโดด ' + fmt(A.ssp), A.snap, 'F9', 'จุดที่แตะ/ความยาวที่ลาก กระโดดทีละระยะที่กำหนด'], ['ortho', 'ORTHO', 'เล็งแนว', A.ortho, 'F8', S && S.kind === 'iso' ? 'ล็อกทิศตามแกนไอโซเมตริก 30°/90°/150°' : 'ล็อกทิศเส้นเป็นแนวนอน/แนวตั้งเท่านั้น'], ['polar', 'POLAR', 'เล็งมุม ' + fmt(A.pinc) + '°', A.polar, 'F10', 'ดูดทิศเส้นเข้ามุมทุก ๆ ค่าที่ตั้งไว้'], ['osnap', 'OSNAP', 'เล็งตำแหน่ง', A.osnap, 'F3', 'ดูดเข้าปลายเส้น กึ่งกลาง จุดตัด ศูนย์กลาง ฯลฯ'], ['otrack', 'OTRACK', 'เส้นเล็งตาม', A.otrack, 'F11', 'ชี้ค้างที่จุด แล้วลากออกตามแนวนอน/ตั้ง/มุม จะมีเส้นประเล็งตาม']];
-  b.innerHTML = it.map(([k, en, th, on, fk, tt]) => `<button data-aid="${k}" aria-pressed="${!!on}" title="${en} ${th} (${fk}) · ${tt}"><b>${en}</b><small>${th}</small></button>`).join('') + `<button data-aid="set" class="set" aria-pressed="${!!U.aidSet}" title="ตั้งค่าระยะกริด ระยะกระโดดจุด มุม และชนิดจุดเล็ง (Drafting settings)">⚙</button>` + (U.aidSet ? aidPanel() : '');
+  b.innerHTML = it.map(([k, en, th, on, fk, tt]) => `<button data-aid="${k}" aria-pressed="${!!on}" title="${en} ${th} (${fk}) · ${tt}"><b>${en}</b><small>${th}</small></button>`).join('') + (S && S.mode === 'tut' ? `<button data-aid="hint" aria-pressed="${!U.ghostOff}" title="เส้นประสีฟ้ากะพริบ = เส้นที่ผู้ช่วยแนะนำให้เขียนต่อไป (โหมดฝึก) กดเพื่อซ่อน/แสดง"><b>HINT</b><small>เส้นนำ</small></button>` : '') + `<button data-aid="set" class="set" aria-pressed="${!!U.aidSet}" title="ตั้งค่าระยะกริด ระยะกระโดดจุด มุม และชนิดจุดเล็ง (Drafting settings)">⚙</button>` + (U.aidSet ? aidPanel() : '');
 }
 function aidPanel() {
   const A = aid(); const sel = (k, arr, u) => `<select data-aidv="${k}">${arr.map(v => `<option value="${v}" ${+A[k] === v ? 'selected' : ''}>${fmt(v)}${u}</option>`).join('')}</select>`;
@@ -349,6 +452,7 @@ const AIDMSG = { snap: ['กระโดดจุด (SNAP)', 'จุดที�
 function aidToggle(k) {
   const A = aid();
   if (k === 'grid') { const g = ROOT.querySelector('[data-z=grid]'); if (g) g.click(); renderAidBar(); return; }
+  if (k === 'hint') { U.ghostOff = !U.ghostOff; LS.set('dt-ghost-off', U.ghostOff ? 1 : 0); renderAidBar(); renderOver(); info(U.ghostOff ? 'ซ่อนเส้นนำแล้ว' : 'แสดงเส้นนำ', U.ghostOff ? 'เส้นประสีฟ้ากะพริบคือเส้นที่ผู้ช่วยแนะนำให้เขียนต่อไป กด HINT อีกครั้งเพื่อแสดง (ดูขั้นตอนได้ที่แท็บผู้ช่วย)' : 'เส้นประสีฟ้ากะพริบ = เส้นที่ควรเขียนต่อไป'); return; }
   A[k] = A[k] ? 0 : 1; if (k === 'ortho' && A.ortho) A.polar = 0; if (k === 'polar' && A.polar) A.ortho = 0; if (k === 'otrack' && !A.otrack) U.trk = [];
   saveAid(); renderAidBar(); if (S && S.tool === 'line') renderCtx(); renderOver();
   const m = AIDMSG[k]; if (m) info(`${A[k] ? 'เปิด' : 'ปิด'}${m[0]}`, A[k] ? m[1] + (k === 'snap' ? fmt(A.ssp) + ' mm (ตั้งค่าที่ ⚙)' : k === 'polar' ? fmt(A.pinc) + '° (ตั้งค่าที่ ⚙)' : '') : '');
@@ -771,7 +875,7 @@ function renderOver() {
   let s = '';
   // tutorial ghost target
   const C = S.mode === 'tut' && !S.finished ? coachNext() : null;
-  if (C && C.ghost) { const g = C.ghost; if (g.l) s += `<path class="ghost" d="M${P(g.l[0])}L${P(g.l[1])}"/>`; if (g.arc) s += `<path class="ghost" d="${arcPath(g.arc.c, g.arc.r, g.arc.a0, g.arc.a1)}"/>`; if (g.ell) s += `<path class="ghost" fill="none" d="${ellPath({ ...g.ell, t1: Math.min(g.ell.t1, g.ell.t0 + 359.9) })}"/>`; if (g.p) s += `<circle class="tgt" cx="${f2(g.p[0])}" cy="${f2(-g.p[1])}" r="${f2(Math.max(1.4, (U.k || .3) * 9))}"/>`; if (g.q) s += `<circle class="tgt" cx="${f2(g.q[0])}" cy="${f2(-g.q[1])}" r="${f2(Math.max(1.2, (U.k || .3) * 7))}" style="stroke:#7b3fe4"/>`; }
+  if (C && C.ghost && !U.ghostOff) { const g = C.ghost; if (g.l) s += `<path class="ghost" d="M${P(g.l[0])}L${P(g.l[1])}"/>`; if (g.arc) s += `<path class="ghost" d="${arcPath(g.arc.c, g.arc.r, g.arc.a0, g.arc.a1)}"/>`; if (g.ell) s += `<path class="ghost" fill="none" d="${ellPath({ ...g.ell, t1: Math.min(g.ell.t1, g.ell.t0 + 359.9) })}"/>`; if (g.p) s += `<circle class="tgt" cx="${f2(g.p[0])}" cy="${f2(-g.p[1])}" r="${f2(Math.max(1.4, (U.k || .3) * 9))}"/>`; if (g.q) s += `<circle class="tgt" cx="${f2(g.q[0])}" cy="${f2(-g.q[1])}" r="${f2(Math.max(1.2, (U.k || .3) * 7))}" style="stroke:#7b3fe4"/>`; }
   // snap points near the current tool, small
   const r = Math.max(.5, (U.k || .3) * 3.2);
   if (['tsq', 'sq45', 'sq30', 'comp', 'scale', 'prot', 'conn', 'dim'].includes(S.tool)) for (const q of snapPoints()) s += `<circle class="snapd" cx="${f2(q.p[0])}" cy="${f2(-q.p[1])}" r="${f2(r * .55)}" opacity=".55"/>`;
@@ -829,7 +933,7 @@ function renderTools() {
   if (S.tool === 'prot' && U.protRef) { const c = U.protRef, R = 45; s += `<path class="prot" d="M${f2(c[0] - R)} ${f2(-c[1])}A${R} ${R} 0 0 1 ${f2(c[0] + R)} ${f2(-c[1])}Z"/>`; for (let a = 0; a <= 180; a += 5) { const u = [Math.cos(a * D2R), Math.sin(a * D2R)]; const p1 = add(c, mul(u, R)), p2 = add(c, mul(u, R - (a % 10 ? 2 : 4))); s += `<path class="rtk" d="M${P(p1)}L${P(p2)}"/>`; if (a % 30 === 0) { const tp = add(c, mul(u, R - 7)); s += `<text class="rtx" x="${f2(tp[0])}" y="${f2(-tp[1] + 1)}" text-anchor="middle">${a}</text>`; } } const an = num(U.protA); if (!isNaN(an)) { const u = [Math.cos(an * D2R), Math.sin(an * D2R)]; s += `<path class="prev" d="M${P(c)}L${P(add(c, mul(u, R + 10)))}"/>`; } }
   gTool.innerHTML = s;
 }
-function renderAll() { if (!S || !svg) return; renderDraw(); renderOver(); renderTools(); renderSide(); renderTop(); renderToolbar(); renderCtx(); }
+function renderAll() { if (!S || !svg) return; renderDraw(); renderOver(); renderTools(); renderSide(); renderTop(); renderToolbar(); renderCtx(); updateRibbon(); renderAidBar(); }
 
 /* ---------------- coach (tutorial) ---------------- */
 function scaleDirs() { const D = [{ a: 0, l: '→' }, { a: 90, l: '↑' }, { a: 180, l: '←' }, { a: 270, l: '↓' }]; if (S.kind === 'iso') D.push({ a: 30, l: '↗30°' }, { a: 150, l: '↖150°' }, { a: 210, l: '↙210°' }, { a: 330, l: '↘330°' }); return D.map(d => ({ ...d, u: [Math.cos(d.a * D2R), Math.sin(d.a * D2R)] })); }
@@ -982,7 +1086,7 @@ function renderToolbar() {
 }
 function buildToolbar() {
   const tb = ROOT.querySelector('.dt-tools');
-  let h = '<div class="qk"><h4>ต้องการเขียนอะไร?<span class="en">Quick choice (โหมดฝึก)</span></h4><div class="g">' + QUICK.map(([q, l, ic]) => `<button data-q="${q}" aria-pressed="false">${ic}<span>${l}</span></button>`).join('') + '</div></div>';
+  let h = '<button class="uisw" data-ui="cad" title="เปลี่ยนเป็นหน้าจอแบบ AutoCAD (ริบบอนด้านบน)">▦ หน้าจอแบบ AutoCAD</button><div class="qk"><h4>ต้องการเขียนอะไร?<span class="en">Quick choice (โหมดฝึก)</span></h4><div class="g">' + QUICK.map(([q, l, ic]) => `<button data-q="${q}" aria-pressed="false">${ic}<span>${l}</span></button>`).join('') + '</div></div>';
   h += '<h4>ดินสอ<span class="en">Pencil grade</span></h4><div class="g">';
   for (const p of ['2H', 'H', 'HB']) h += `<button class="pen" data-pen="${p}" aria-pressed="false">${p}<small>${PEN[p]}</small></button>`;
   h += '</div><h4>ชนิดเส้น<span class="en">Line type</span></h4><div class="g one">';
@@ -992,7 +1096,7 @@ function buildToolbar() {
   h += '</div><p class="hand" id="dtHand"></p>';
   tb.innerHTML = h;
   tb.onclick = e => {
-    const b = e.target.closest('button'); if (!b || !S || S.finished) return;
+    const b = e.target.closest('button'); if (b && b.dataset.ui) { setUI(b.dataset.ui); return; } if (!b || !S || S.finished) return;
     if (b.dataset.pen) { S.pencil = b.dataset.pen; }
     else if (b.dataset.q) { quick(b.dataset.q); return; }
     else if (b.dataset.lt && selObj() && (S.tool === 'sel' || !S.tool)) { changeType(selObj(), b.dataset.lt); return; }
@@ -2013,10 +2117,11 @@ function openGuide() {
 function boot() {
   ROOT.classList.add('dt');
   ROOT.innerHTML = `<div class="dt-top"><div class="ttl">โต๊ะเขียนแบบเสมือน</div><span class="pill md"></span><span class="pill"><span class="prog" style="display:inline-block;vertical-align:middle"><i></i></span> <span class="pct">0%</span></span><span class="pill timer">⏱ 00:00</span><button class="tb" data-top="new">งานใหม่</button><button class="tb" data-top="guide">คู่มือ</button><button class="tb mside" data-top="side">แบบงาน/ผู้ช่วย</button><button class="tb go submit" data-top="submit">ส่งงาน/ประเมิน</button></div>
-  <div class="dt-main"><nav class="dt-tools" aria-label="เครื่องมือเขียนแบบ"></nav><div class="dt-stage"><svg class="board" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="โต๊ะเขียนแบบและกระดาษ A4"><g class="gstat"></g><g class="gdraw"></g><g class="gtool"></g><g class="gover"></g><g class="gwarn"></g></svg><div class="dt-aid" role="toolbar" aria-label="ตัวช่วยเล็ง (Drafting aids)"></div><div class="dt-zoom" role="toolbar" aria-label="มุมมอง"><button data-z="in" aria-label="ขยาย" title="ขยาย (Zoom in)">+</button><button data-z="out" aria-label="ย่อ" title="ย่อ (Zoom out)">−</button><button data-z="paper" aria-label="พอดีกระดาษ" title="พอดีกระดาษ" style="font-size:15px">▭</button><button data-z="fit" aria-label="พอดีโต๊ะ" title="พอดีโต๊ะ" style="font-size:16px">⤢</button><select data-paper aria-label="ขนาดกระดาษ" title="ขนาดกระดาษตามมาตรฐาน ISO 216">${Object.entries(PAPERS).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join('')}</select><button data-z="grid" aria-label="เส้นกริด" title="เปิด/ปิดเส้นกริดและเส้นเล็งแนว" style="font-size:16px">▦</button><button data-z="moveS" aria-label="ย้ายจุดเริ่ม S" title="ย้ายจุดเริ่ม S (จัดตำแหน่งรูปบนกระดาษ)" style="font-size:14px">📍S</button><button data-z="sheet" aria-label="ใบงาน" title="เปิด/ซ่อนใบงานแบบหน้าต่างลอย (ซูมดูรายละเอียดได้)" class="w">📄<small>ใบงาน</small></button><button data-z="layers" aria-label="เลเยอร์และสีเส้น" title="เลเยอร์ (Layer) และสีเส้น" class="w">▤<small>เลเยอร์</small></button><button data-z="tools" aria-label="ซ่อน/แสดงเครื่องมือ" title="ซ่อน/แสดงไม้ที ฉาก และเครื่องมือที่บังงาน" class="w">👁<small>เครื่องมือ</small></button><button data-z="pdf" aria-label="พิมพ์/บันทึก PDF" title="พิมพ์หรือบันทึกแบบงานเป็น PDF" style="font-size:11px;font-weight:700">PDF</button><button data-z="tbpos" aria-label="ย้ายแถบเครื่องมือ" title="ย้ายแถบเครื่องมือไว้ด้านบน/ด้านซ้าย" style="font-size:18px">⇅</button><button data-z="fs" aria-label="เต็มจอ" title="เต็มจอ (Fullscreen)" class="w">⛶<small>เต็มจอ</small></button></div><div class="dt-win" id="dtWin" hidden><div class="wh"><b>📄 ใบงาน</b><span class="sp"></span><button data-w="out" aria-label="ย่อภาพ">−</button><button data-w="in" aria-label="ขยายภาพ">+</button><button data-w="fit" aria-label="พอดี">⟲</button><button data-w="txt" aria-label="ซ่อน/แสดงข้อความ">≡</button><button data-w="close" aria-label="ปิด">✕</button></div><div class="wv" title="ลากเพื่อเลื่อน · ล้อเมาส์/บีบนิ้วเพื่อซูม · ดับเบิลคลิกเพื่อขยาย"></div><div class="wb"></div><div class="wr" aria-hidden="true"></div></div><div class="dt-lay" id="dtLay" hidden></div><div class="dt-toast" aria-live="polite"></div><div class="dt-ctx"></div></div><aside class="dt-side"><div class="tabs" role="tablist"></div><div class="pane"></div></aside></div>
+  <div class="dt-ribbon" role="toolbar" aria-label="ริบบอนคำสั่ง (Ribbon)"></div><div class="dt-main"><nav class="dt-tools" aria-label="เครื่องมือเขียนแบบ"></nav><div class="dt-stage"><svg class="board" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="โต๊ะเขียนแบบและกระดาษ A4"><g class="gstat"></g><g class="gdraw"></g><g class="gtool"></g><g class="gover"></g><g class="gwarn"></g></svg><div class="dt-zoom" role="toolbar" aria-label="มุมมอง"><button data-z="in" aria-label="ขยาย" title="ขยาย (Zoom in)">+</button><button data-z="out" aria-label="ย่อ" title="ย่อ (Zoom out)">−</button><button data-z="paper" aria-label="พอดีกระดาษ" title="พอดีกระดาษ" style="font-size:15px">▭</button><button data-z="fit" aria-label="พอดีโต๊ะ" title="พอดีโต๊ะ" style="font-size:16px">⤢</button><select data-paper aria-label="ขนาดกระดาษ" title="ขนาดกระดาษตามมาตรฐาน ISO 216">${Object.entries(PAPERS).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join('')}</select><button data-z="grid" aria-label="เส้นกริด" title="เปิด/ปิดเส้นกริดและเส้นเล็งแนว" style="font-size:16px">▦</button><button data-z="moveS" aria-label="ย้ายจุดเริ่ม S" title="ย้ายจุดเริ่ม S (จัดตำแหน่งรูปบนกระดาษ)" style="font-size:14px">📍S</button><button data-z="sheet" aria-label="ใบงาน" title="เปิด/ซ่อนใบงานแบบหน้าต่างลอย (ซูมดูรายละเอียดได้)" class="w">📄<small>ใบงาน</small></button><button data-z="layers" aria-label="เลเยอร์และสีเส้น" title="เลเยอร์ (Layer) และสีเส้น" class="w">▤<small>เลเยอร์</small></button><button data-z="tools" aria-label="ซ่อน/แสดงเครื่องมือ" title="ซ่อน/แสดงไม้ที ฉาก และเครื่องมือที่บังงาน" class="w">👁<small>เครื่องมือ</small></button><button data-z="pdf" aria-label="พิมพ์/บันทึก PDF" title="พิมพ์หรือบันทึกแบบงานเป็น PDF" style="font-size:11px;font-weight:700">PDF</button><button data-z="tbpos" aria-label="ย้ายแถบเครื่องมือ" title="ย้ายแถบเครื่องมือไว้ด้านบน/ด้านซ้าย" style="font-size:18px">⇅</button><button data-z="fs" aria-label="เต็มจอ" title="เต็มจอ (Fullscreen)" class="w">⛶<small>เต็มจอ</small></button></div><div class="dt-win" id="dtWin" hidden><div class="wh"><b>📄 ใบงาน</b><span class="sp"></span><button data-w="out" aria-label="ย่อภาพ">−</button><button data-w="in" aria-label="ขยายภาพ">+</button><button data-w="fit" aria-label="พอดี">⟲</button><button data-w="txt" aria-label="ซ่อน/แสดงข้อความ">≡</button><button data-w="close" aria-label="ปิด">✕</button></div><div class="wv" title="ลากเพื่อเลื่อน · ล้อเมาส์/บีบนิ้วเพื่อซูม · ดับเบิลคลิกเพื่อขยาย"></div><div class="wb"></div><div class="wr" aria-hidden="true"></div></div><div class="dt-lay" id="dtLay" hidden></div><div class="dt-toast" aria-live="polite"></div><div class="dt-ctx"></div></div><aside class="dt-side"><div class="tabs" role="tablist"></div><div class="pane"></div></aside></div>
+  <div class="dt-cmd"><div class="cl"><div class="hist" aria-live="polite"></div><label class="cin"><span title="บรรทัดคำสั่ง (Command line)">⌨ Command:</span><input id="dtCmd" type="text" placeholder="พิมพ์คำสั่ง เช่น L (เส้น) C (วงกลม) TR (ตัด) O (ขนาน) F (มุมมน) DIM (บอกขนาด) แล้วกด Enter" autocomplete="off" spellcheck="false" autocapitalize="characters"></label></div><div class="dt-aid" role="toolbar" aria-label="ตัวช่วยเล็ง (Drafting aids)"></div></div>
   <div class="dt-modal" id="dtStart" hidden><div class="box"></div></div><div class="dt-modal" id="dtGuide" hidden><div class="box"></div></div><div class="dt-modal" id="dtRes" hidden><div class="box"></div></div><div class="dt-modal" id="dtTB" hidden><div class="box" style="max-width:640px"></div></div><div class="dt-modal" id="dtPL" hidden><div class="box" style="max-width:720px"></div></div>`;
   if (LS.get('dt-tbtop', 0)) ROOT.classList.add('tbtop'); setupSheet(); setupLayers(); U.colors = !!LS.get('dt-colors', 0); ROOT.querySelector('.dt-zoom').onchange = e => { if (e.target.dataset.paper != null) { if (S && !S.finished) setPaper(e.target.value); else { LS.set('dt-paper', e.target.value); ST.paper = e.target.value; } } }; document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && ROOT.classList.contains('fs')) { ROOT.classList.remove('fs'); if (!U.tbWas) ROOT.classList.remove('tbtop'); syncZoomBar(); setTimeout(() => { applyView(); renderAll(); }, 120); } });
-  setupAid();
+  setupAid(); U.ghostOff = !!LS.get('dt-ghost-off', 0); U.ui = LS.get('dt-ui', 'cad'); ROOT.classList.toggle('cad', U.ui === 'cad'); buildRibbon(); setupCmd();
   U.grid = !!LS.get('dt-grid', 0); { const gb = ROOT.querySelector('[data-z=grid]'); if (gb) gb.setAttribute('aria-pressed', U.grid); } renderAidBar();
   svg = ROOT.querySelector('svg.board'); gStat = svg.querySelector('.gstat'); gDraw = svg.querySelector('.gdraw'); gOver = svg.querySelector('.gover'); gTool = svg.querySelector('.gtool'); gWarn = svg.querySelector('.gwarn');
   buildToolbar(); ctxEvents(); setupPointer();
@@ -2033,6 +2138,6 @@ function boot() {
   window.addEventListener('beforeunload', () => { if (S && !S.finished) { S.used = elapsed(); S.t0 = Date.now(); save(); } });
 }
 // expose a tiny API for automated tests
-window.DT = { num, aid, aim, nearestSnap, aidToggle, angList, _ell: (c, R, rot, t0 = 0, t1 = 360) => makeEll({ c, rx: R * Math.sqrt(1.5), ry: R * Math.SQRT1_2, rot, R, t0, t1 }, S.lt, S.pencil), _trimEll: p => { const e = live(S.ells).find(x => ellDist(x, p) < .5); if (e) trimEll(e, p); return !!e; }, get S() { return S; }, get TK() { return TK; }, coverage, computeScore, coachNext, startTask: (c, k, m) => { ST.kind = k || 'ortho'; ST.mode = m || 'tut'; startTask(c); }, _addLine: (a, b) => addLine(a, b, 'test'), _addArc: (c, r, a0, a1) => { U.comp = { c, r: String(r), a0: String(a0), a1: String(a1), full: a1 - a0 >= 359.5 }; doArc(); }, finish, _set: o => { Object.assign(S, o); renderAll(); }, dimStatus, letterStatus, asmStatus, _hatch: (id, o) => { const R = regOf(id); U.hat = { pat: 'gen', ang: 45, sp: 3, ...(o || {}) }; U.hatAuto = !o; S.tool = 'hatch'; S.pencil = '2H'; doHatch(R.tp); }, _bal: (p, c, n) => { S.tool = 'bal'; U.balN = n; U.balP = p; doBal(c); }, _plist: rows => { S.plist = rows; bump(); }, _lib: (o, P) => { U.lib = o; U.libP = P; placeLib(); }, _trim: (p) => trimAt(p, 1), openPL };
+window.DT = { num, cmdRun, setUI, rbDo, aid, aim, nearestSnap, aidToggle, angList, _ell: (c, R, rot, t0 = 0, t1 = 360) => makeEll({ c, rx: R * Math.sqrt(1.5), ry: R * Math.SQRT1_2, rot, R, t0, t1 }, S.lt, S.pencil), _trimEll: p => { const e = live(S.ells).find(x => ellDist(x, p) < .5); if (e) trimEll(e, p); return !!e; }, get S() { return S; }, get TK() { return TK; }, coverage, computeScore, coachNext, startTask: (c, k, m) => { ST.kind = k || 'ortho'; ST.mode = m || 'tut'; startTask(c); }, _addLine: (a, b) => addLine(a, b, 'test'), _addArc: (c, r, a0, a1) => { U.comp = { c, r: String(r), a0: String(a0), a1: String(a1), full: a1 - a0 >= 359.5 }; doArc(); }, finish, _set: o => { Object.assign(S, o); renderAll(); }, dimStatus, letterStatus, asmStatus, _hatch: (id, o) => { const R = regOf(id); U.hat = { pat: 'gen', ang: 45, sp: 3, ...(o || {}) }; U.hatAuto = !o; S.tool = 'hatch'; S.pencil = '2H'; doHatch(R.tp); }, _bal: (p, c, n) => { S.tool = 'bal'; U.balN = n; U.balP = p; doBal(c); }, _plist: rows => { S.plist = rows; bump(); }, _lib: (o, P) => { U.lib = o; U.libP = P; placeLib(); }, _trim: (p) => trimAt(p, 1), openPL };
 boot();
 })();
