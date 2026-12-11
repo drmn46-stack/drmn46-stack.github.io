@@ -95,7 +95,7 @@ function normLine(a, b) { // A = the end where drawing should start (left / bott
 function buildTask(code, kind, off) {
   applyPaper((S && S.paper) || 'A4L'); const PW = CFG.paper.w, PH = CFG.paper.h, AW = PW - 47, AH = PH - 50;
   const p = PARTS.find(q => q.code === code); if (!p) return null;
-  const T = { code, kind, p, lines: [], arcs: [], views: {}, starts: [], tf: {}, req: [] };
+  const T = { code, kind, p, lines: [], arcs: [], ells: [], views: {}, starts: [], tf: {}, req: [] };
   let id = 0;
   const addL = (view, type, s, o) => { const a = [s[0] + o[0], s[1] + o[1]], b = [s[2] + o[0], s[3] + o[1]]; T.lines.push(Object.assign({ id: 'e' + (id++), view, type }, normLine(a, b))); };
   const addA = (view, type, a, o) => { let a0 = nang(a[3]), sw = a[4] - a[3]; if (sw >= 359.5) { a0 = 0; sw = 360; } T.arcs.push({ id: 'e' + (id++), view, type, c: [a[0] + o[0], a[1] + o[1]], r: a[2], a0, a1: a0 + sw }); };
@@ -123,8 +123,10 @@ function buildTask(code, kind, off) {
     for (const r of p.rad) T.req.push({ k: r.t === 'R' ? 'R' : 'D', r: r.r, v: r.v, txt: (r.t === 'R' ? 'R' : 'Ø') + fmt(r.t === 'R' ? r.r : 2 * r.r) + (r.n > 1 ? ' (' + r.n + ' ตำแหน่ง)' : '') });
   } else {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const s of p.iso) { x0 = Math.min(x0, s[0], s[2]); x1 = Math.max(x1, s[0], s[2]); y0 = Math.min(y0, s[1], s[3]); y1 = Math.max(y1, s[1], s[3]); }
+    const EL = (p.isoE || []).map(([cx, cy, R, rot, t0, t1]) => ({ c: [cx, cy], R, rx: R * Math.sqrt(1.5), ry: R * Math.SQRT1_2, rot, t0, t1 }));
+    for (const e of EL) for (let t = e.t0; t <= e.t1 + .01; t += 5) { const q = ellPt(e, t); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
     const o = [Math.round(22 + (AW - (x1 - x0)) / 2 - x0), Math.round(36 + (AH - (y1 - y0)) / 2 - y0)];
-    T.tf.I = o; p.iso.forEach(s => addL('I', 'vis', s, o));
+    T.tf.I = o; p.iso.forEach(s => addL('I', 'vis', s, o)); EL.forEach((e, i) => T.ells.push({ ...e, id: 'E' + i, view: 'I', type: 'vis', c: [Math.round((e.c[0] + o[0]) * 1000) / 1000, Math.round((e.c[1] + o[1]) * 1000) / 1000] }));
     T.views.I = { name: 'ภาพไอโซเมตริก (Isometric)', box: [x0 + o[0], y0 + o[1], x1 + o[0], y1 + o[1]] };
     let best = null; for (const e of T.lines) for (const q of [e.a, e.b]) if (!best || q[0] < best[0] - 1e-6 || (Math.abs(q[0] - best[0]) < 1e-6 && q[1] < best[1])) best = q;
     T.starts.push({ p: best.slice(), lab: 'S' });
@@ -134,7 +136,7 @@ function buildTask(code, kind, off) {
 }
 function shiftTask(T, d) {
   const sh = q => { q[0] += d[0]; q[1] += d[1]; };
-  for (const l of T.lines) { l.a = [l.a[0] + d[0], l.a[1] + d[1]]; l.b = [l.b[0] + d[0], l.b[1] + d[1]]; } for (const a of T.arcs) a.c = [a.c[0] + d[0], a.c[1] + d[1]];
+  for (const l of T.lines) { l.a = [l.a[0] + d[0], l.a[1] + d[1]]; l.b = [l.b[0] + d[0], l.b[1] + d[1]]; } for (const a of T.arcs) a.c = [a.c[0] + d[0], a.c[1] + d[1]]; for (const e of T.ells || []) e.c = [e.c[0] + d[0], e.c[1] + d[1]];
   for (const k in T.views) { const b = T.views[k].box; T.views[k].box = [b[0] + d[0], b[1] + d[1], b[2] + d[0], b[3] + d[1]]; } for (const k in T.tf) T.tf[k] = [T.tf[k][0] + d[0], T.tf[k][1] + d[1]]; if (T.asm) shiftAsm(T.asm, d); for (const st of T.starts) st.p = [st.p[0] + d[0], st.p[1] + d[1]];
 }
 /* layout box (views + room for dimensions) and whether it fits in the frame */
@@ -236,12 +238,17 @@ function snapPoints() {
   const L = live(S.lines);
   for (const l of L) { push(l.a, 'end'); push(l.b, 'end'); }
   for (const a of live(S.arcs)) { push(a.c, 'cen'); if (a.a1 - a.a0 < 359.9) { push(arcPt(a, a.a0), 'end'); push(arcPt(a, a.a1), 'end'); } }
-  for (const e of live(S.ells || [])) { push(e.c, 'cen'); for (const d of [0, 90, 180, 270]) push(ellPt(e, d).map(v => Math.round(v * 1000) / 1000), 'end'); }
+  for (const e of live(S.ells || [])) { push(e.c, 'cen'); for (const d of [0, 90, 180, 270]) if (inERange(e, d, .01)) push(ellPt(e, d).map(v => Math.round(v * 1000) / 1000), 'end'); if (!eFull(e)) { push(ellPt(e, eT0(e)).map(v => Math.round(v * 1000) / 1000), 'end'); push(ellPt(e, eT1(e)).map(v => Math.round(v * 1000) / 1000), 'end'); } for (const q of ellTanPts(e)) push(q, 'tan'); }
   for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const x = segInter(L[i].a, L[i].b, L[j].a, L[j].b); if (x) push([Math.round(x[0] * 1000) / 1000, Math.round(x[1] * 1000) / 1000], 'int'); }
   SNAPV = S.n; SNAPC = P; return P;
 }
 const ellPt = (e, deg) => { const t = deg * D2R, r = e.rot * D2R, x = e.rx * Math.cos(t), y = e.ry * Math.sin(t); return [e.c[0] + x * Math.cos(r) - y * Math.sin(r), e.c[1] + x * Math.sin(r) + y * Math.cos(r)]; };
-function ellDist(e, p) { const r = -e.rot * D2R, d = sub(p, e.c); const x = d[0] * Math.cos(r) - d[1] * Math.sin(r), y = d[0] * Math.sin(r) + d[1] * Math.cos(r); const k = Math.hypot(x / e.rx, y / e.ry); return Math.abs(k - 1) * Math.min(e.rx, e.ry); }
+const eT0 = e => e.t0 == null ? 0 : e.t0, eT1 = e => e.t1 == null ? 360 : e.t1, eFull = e => eT1(e) - eT0(e) >= 359.5;
+function ellParam(e, p) { const r = -e.rot * D2R, d = sub(p, e.c); const x = d[0] * Math.cos(r) - d[1] * Math.sin(r), y = d[0] * Math.sin(r) + d[1] * Math.cos(r); return nang(Math.atan2(y / e.ry, x / e.rx) / D2R); }
+const inERange = (e, t, tol = 1) => eFull(e) || [t, t + 360, t - 360].some(x => x >= eT0(e) - tol && x <= eT1(e) + tol);
+function ellPath(e) { if (eFull(e)) return null; const n = Math.max(8, Math.ceil((eT1(e) - eT0(e)) / 4)); let d = ''; for (let i = 0; i <= n; i++) { const q = ellPt(e, eT0(e) + (eT1(e) - eT0(e)) * i / n); d += (i ? 'L' : 'M') + P(q); } return d; }
+function ellTanPts(e) { const out = []; for (const a of [0, 30, 90, 150]) { const u = [Math.cos(a * D2R), Math.sin(a * D2R)]; const r = -e.rot * D2R; const ul = [u[0] * Math.cos(r) - u[1] * Math.sin(r), u[0] * Math.sin(r) + u[1] * Math.cos(r)]; const t = Math.atan2(ul[1] * e.ry, ul[0] * e.rx) / D2R + 90; for (const tt of [t, t + 180]) { const n = nang(tt); if (inERange(e, n, .01)) out.push(ellPt(e, n).map(v => Math.round(v * 1000) / 1000)); } } return out; }
+function ellDist(e, p) { if (!inERange(e, ellParam(e, p), 2)) return 1e9; const r = -e.rot * D2R, d = sub(p, e.c); const x = d[0] * Math.cos(r) - d[1] * Math.sin(r), y = d[0] * Math.sin(r) + d[1] * Math.cos(r); const k = Math.hypot(x / e.rx, y / e.ry); return Math.abs(k - 1) * Math.min(e.rx, e.ry); }
 const arcPt = (a, deg) => [a.c[0] + a.r * Math.cos(deg * D2R), a.c[1] + a.r * Math.sin(deg * D2R)];
 function nearestSnap(p, r) { let best = null, bd = r; for (const q of snapPoints()) { const d = dist(q.p, p); if (d < bd) { bd = d; best = q; } } return best; }
 const isSnap = p => snapPoints().some(q => dist(q.p, p) < 0.03);
@@ -323,6 +330,12 @@ function coverage() { // per expected element: covered fraction and first uncove
     let gap = null, p = e.a0; for (const x of m) { if (x[0] > p + 0.5) { gap = [p, x[0]]; break; } p = Math.max(p, x[1]); } if (!gap && p < e.a1 - 0.5) gap = [p, e.a1];
     const fr = gap ? Math.min(1, c / need) : 1; out.set(e.id, { fr, gap });
     const w = need * D2R * e.r; tot += w; cov += fr * w; (byView[e.view] ||= [0, 0]); byView[e.view][0] += w; byView[e.view][1] += fr * w;
+  }
+  for (const e of TK.ells || []) {
+    const iv = []; for (const x of live(S.ells || [])) { if (x.err || x.t !== 'vis' || !sameEll(x, e)) continue; if (eFull(x)) iv.push([-1, 721]); else iv.push(...[-360, 0, 360].map(k => [eT0(x) + k - .8, eT1(x) + k + .8])); }
+    const m = mergeIv(iv.map(x => [Math.max(e.t0, x[0]), Math.min(e.t1, x[1])])); const c = m.reduce((s, x) => s + x[1] - x[0], 0), need = e.t1 - e.t0;
+    let gap = null, q = e.t0; for (const x of m) { if (x[0] > q + 0.8) { gap = [q, x[0]]; break; } q = Math.max(q, x[1]); } if (!gap && q < e.t1 - 0.8) gap = [q, e.t1];
+    const fr = gap ? Math.min(1, c / need) : 1; out.set(e.id, { fr, gap }); const w = need * D2R * e.R; tot += w; cov += fr * w; (byView[e.view] ||= [0, 0]); byView[e.view][0] += w; byView[e.view][1] += fr * w;
   }
   return { map: out, frac: tot ? cov / tot : 1, byView };
 }
@@ -434,7 +447,7 @@ function changeType(o, t) {
   if (o.t === t) { info('เส้นนี้เป็น' + LT[t].th + 'อยู่แล้ว', ''); return; }
   const keepLt = S.lt, keepPen = S.pencil; S.lt = t; if (easy() || !S.pencil) S.pencil = CFG.pencil[t];
   o.del = true; let n;
-  if (o.rx) n = makeEll({ c: o.c, rx: o.rx, ry: o.ry, rot: o.rot, R: o.iso }, t, S.pencil); else if (o.a) n = addLine(o.a, o.b, o.how); else { U.comp = { c: o.c, r: String(o.r), a0: String(o.a0), a1: String(o.a1), full: o.a1 - o.a0 >= 359.5 }; doArc(); n = S.arcs.at(-1); }
+  if (o.rx) n = makeEll({ c: o.c, rx: o.rx, ry: o.ry, rot: o.rot, R: o.iso, t0: o.t0, t1: o.t1 }, t, S.pencil); else if (o.a) n = addLine(o.a, o.b, o.how); else { U.comp = { c: o.c, r: String(o.r), a0: String(o.a0), a1: String(o.a1), full: o.a1 - o.a0 >= 359.5 }; doArc(); n = S.arcs.at(-1); }
   if (n && !n.err) good('เปลี่ยนเป็น' + LT[t].th + 'แล้ว ✓', `ดินสอ ${n.pen}`);
   U.sel = n ? n.id : null; S.lt = keepLt || t; if (!easy()) S.pencil = keepPen; renderAll();
 }
@@ -489,7 +502,25 @@ function autoLabel(k, lang) { const v = TK.views[k].box; let low = v[1]; for (co
   (S.texts ||= []).push({ id: 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), p: [Math.round(cx * 2) / 2, Math.round(y * 2) / 2], txt, h: 5, al: 'c', vlab: k }); bump(); good('วางชื่อภาพแล้ว ✓', 'กึ่งกลางใต้ภาพ สูง 5 mm (ลากย้ายได้)'); }
 const TB_CELLS = { name: [TBLK.x0 + 1.5, 35.6], date: [TBLK.x0 + 71.5, 35.6] };
 function putText(p, txt, h, al) { U.txtSel = null; txt = String(txt || '').trim().slice(0, 80); if (!txt) { info('พิมพ์ข้อความก่อน', 'เช่น ตัวเลข ชื่อภาพ หรือหมายเหตุ'); return; } (S.texts ||= []).push({ id: 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), p: [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100], txt, h: h || 3.5, al: al || 'l' }); U.txtPos = null; U.txtVal = ''; bump(); good('วางข้อความแล้ว ✓', 'แตะข้อความเพื่อแก้ไข หรือลากเพื่อย้ายตำแหน่ง'); }
+function ellCuts(e) { const ts = []; const add = t => ts.push(Math.round(nang(t) * 100) / 100);
+  const others = [...live(S.lines), ...live(S.arcs), ...live(S.ells || []).filter(x => x !== e)];
+  for (const o of others) for (const q of o.a ? [o.a, o.b] : o.rx ? (eFull(o) ? [] : [ellPt(o, eT0(o)), ellPt(o, eT1(o))]) : (o.a1 - o.a0 >= 359.5 ? [] : [arcPt(o, o.a0), arcPt(o, o.a1)])) if (ellDist({ ...e, t0: 0, t1: 360 }, q) < .06) add(ellParam(e, q));
+  const f = (o, q) => o.a ? crs(sub(o.b, o.a), sub(q, o.a)) : o.rx ? (ellDist({ ...o, t0: 0, t1: 360 }, q) * (Math.hypot(...(() => { const r = -o.rot * D2R, d = sub(q, o.c); return [(d[0] * Math.cos(r) - d[1] * Math.sin(r)) / o.rx, (d[0] * Math.sin(r) + d[1] * Math.cos(r)) / o.ry]; })()) > 1 ? 1 : -1)) : dist(q, o.c) - o.r;
+  const onO = (o, q) => o.a ? segPt(q, o.a, o.b) < .05 : o.rx ? inERange(o, ellParam(o, q), .3) : (o.a1 - o.a0 >= 359.5 || [nang(Math.atan2(q[1] - o.c[1], q[0] - o.c[0]) / D2R)].some(a => [a, a + 360].some(x => x >= o.a0 - .3 && x <= o.a1 + .3)));
+  for (const o of others) { let tp = 0, fp = f(o, ellPt(e, 0)); for (let t = .5; t <= 360.001; t += .5) { const fq = f(o, ellPt(e, t)); if (fp * fq < 0) { let lo = tp, hi = t, flo = fp; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2, fm = f(o, ellPt(e, m)); if (flo * fm <= 0) hi = m; else { lo = m; flo = fm; } } const tt = (lo + hi) / 2; if (onO(o, ellPt(e, tt))) add(tt); } tp = t; fp = fq; } }
+  const srt = [...new Set(ts)].sort((a, b) => a - b); const o = []; for (const t of srt) if (!o.length || t - o.at(-1) > 1) o.push(t); if (o.length > 1 && o[0] + 360 - o.at(-1) <= 1) o.pop(); return o; }
+function trimEll(e, p) { const tp = ellParam(e, p); let cuts = ellCuts(e).filter(t => inERange(e, t, -.05) || eFull(e));
+  if (!cuts.length) { info('วงรีนี้ไม่มีเส้นอื่นตัดหรือสัมผัส', 'เขียนเส้นตรงที่สัมผัสวงรีก่อน (จุดสัมผัสเป็นจุดดูด) แล้วจึง Trim', 'trim'); return; }
+  let pieces; if (eFull(e)) { if (cuts.length < 2) { info('ต้องมีจุดตัดอย่างน้อย 2 จุดบนวงรีเต็มวง', ''); return; } const c2 = [...cuts, cuts[0] + 360]; pieces = []; for (let i = 0; i < cuts.length; i++) pieces.push([c2[i], c2[i + 1]]); }
+  else { const lo = eT0(e), hi = eT1(e); const cs = cuts.map(t => { let x = t; while (x < lo) x += 360; while (x > hi) x -= 360; return x; }).filter(x => x > lo + .05 && x < hi - .05).sort((a, b) => a - b); if (!cs.length) { info('ช่วงนี้ไม่มีจุดตัด', 'ถ้าต้องการเอาออกทั้งเส้น ใช้ "ลบทั้งเส้น"'); return; } const b = [lo, ...cs, hi]; pieces = []; for (let i = 0; i < b.length - 1; i++) pieces.push([b[i], b[i + 1]]); }
+  const hit = pieces.findIndex(([a, b]) => [tp, tp + 360, tp - 360].some(x => x >= a && x <= b)); if (hit < 0) return;
+  e.del = true; const made = []; for (let i = 0; i < pieces.length; i++) if (i !== hit) { const [a, b] = pieces[i]; if (b - a < 1.5) continue; made.push(makeEllPiece(e, a, b)); }
+  if (eFull(e)) { /* pieces of a full ellipse: join the neighbours around the cut */ }
+  bump(); const bad = made.filter(x => x.err && !x.err.soft).length; if (!bad && made.every(x => !x.err)) good('ตัดวงรีแล้ว ✓', 'เหลือเฉพาะส่วนที่มองเห็น'); else if (bad) info('ตัดแล้ว', `${bad} ส่วนยังไม่ตรงแบบ`); }
+function makeEllPiece(src, a, b) { const e = { ...src, id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t0: nang(a), t1: nang(a) + (b - a), at: S.n, err: null, del: false, trim: 1 };
+  if (src.err && src.err.cat === 'line') e.err = src.err; else if (src.t !== 'cons') e.err = checkEll(e, src.t); S.ells.push(e); S.order.push(e.id); return e; }
 function trimAt(p, r) {
+  { let be = null, bde = r; for (const e of live(S.ells || [])) { const d = ellDist(e, p); if (d < bde) { bde = d; be = e; } } let bl = r; for (const l of live(S.lines)) bl = Math.min(bl, segPt(p, l.a, l.b)); if (be && bde <= bl) { trimEll(be, p); return; } }
   let best = null, bd = r; for (const l of live(S.lines).reverse()) { const d = segPt(p, l.a, l.b) - (l.err ? .6 : 0); if (d < bd) { bd = d; best = l; } }
   if (!best) { info('แตะบนส่วนของเส้นที่ต้องการตัดออก', 'Trim ใช้กับเส้นตรง ตัดช่วงที่อยู่ระหว่างจุดตัดกับเส้นอื่น'); return; }
   const ts = cutParams(best); if (!ts.length) { info('เส้นนี้ไม่มีเส้นอื่นตัดผ่าน', 'ไม่มีจุดตัดให้ Trim ถ้าต้องการเอาออกทั้งเส้น ให้ใช้ "ลบทั้งเส้น"', 'trim'); return; }
@@ -575,7 +606,7 @@ function renderDraw() {
     for (const b of live(S.bal)) { s += balSVG(b); if (b.err) w += warnMark(b.bc, b.id); } s += plSVG(); }
   for (const l of live(S.lines)) { s += `<path class="${cls(l)}" d="M${P(l.a)}L${P(l.b)}"/>`; if (l.err) w += warnMark(add(l.a, mul(sub(l.b, l.a), .5)), l.id); }
   for (const a of live(S.arcs)) { s += `<path class="${cls(a)}" d="${arcPath(a.c, a.r, a.a0, a.a1)}"/>`; if (a.err) w += warnMark(arcPt(a, a.a1 - a.a0 >= 359.5 ? 45 : (a.a0 + a.a1) / 2), a.id); }
-  for (const e of live(S.ells || [])) { s += `<ellipse class="${cls(e)}" cx="${f2(e.c[0])}" cy="${f2(-e.c[1])}" rx="${f2(e.rx)}" ry="${f2(e.ry)}" transform="rotate(${f2(-e.rot)} ${f2(e.c[0])} ${f2(-e.c[1])})"/>`; if (e.err) w += warnMark(ellPt(e, 45), e.id); }
+  for (const e of live(S.ells || [])) { const pd = ellPath(e); s += pd ? `<path class="${cls(e)}" d="${pd}" fill="none"/>` : `<ellipse class="${cls(e)}" cx="${f2(e.c[0])}" cy="${f2(-e.c[1])}" rx="${f2(e.rx)}" ry="${f2(e.ry)}" transform="rotate(${f2(-e.rot)} ${f2(e.c[0])} ${f2(-e.c[1])})"/>`; if (e.err) w += warnMark(ellPt(e, eFull(e) ? 45 : (eT0(e) + eT1(e)) / 2), e.id); }
   for (const d of live(S.dims)) s += dimSVG(d);
   for (const x of live(S.texts || [])) s += `<text class="ltr" x="${f2(x.p[0])}" y="${f2(-x.p[1])}" style="font-size:${f2(x.h * 1.42)}px" text-anchor="${x.al === 'c' ? 'middle' : 'start'}">${esc(x.txt)}</text>`;
   for (const d of live(S.dims)) if (d.err) w += warnMark(d.tp, d.id);
@@ -606,7 +637,7 @@ function renderOver() {
   let s = '';
   // tutorial ghost target
   const C = S.mode === 'tut' && !S.finished ? coachNext() : null;
-  if (C && C.ghost) { const g = C.ghost; if (g.l) s += `<path class="ghost" d="M${P(g.l[0])}L${P(g.l[1])}"/>`; if (g.arc) s += `<path class="ghost" d="${arcPath(g.arc.c, g.arc.r, g.arc.a0, g.arc.a1)}"/>`; if (g.p) s += `<circle class="tgt" cx="${f2(g.p[0])}" cy="${f2(-g.p[1])}" r="${f2(Math.max(1.4, (U.k || .3) * 9))}"/>`; if (g.q) s += `<circle class="tgt" cx="${f2(g.q[0])}" cy="${f2(-g.q[1])}" r="${f2(Math.max(1.2, (U.k || .3) * 7))}" style="stroke:#7b3fe4"/>`; }
+  if (C && C.ghost) { const g = C.ghost; if (g.l) s += `<path class="ghost" d="M${P(g.l[0])}L${P(g.l[1])}"/>`; if (g.arc) s += `<path class="ghost" d="${arcPath(g.arc.c, g.arc.r, g.arc.a0, g.arc.a1)}"/>`; if (g.ell) s += `<path class="ghost" fill="none" d="${ellPath({ ...g.ell, t1: Math.min(g.ell.t1, g.ell.t0 + 359.9) })}"/>`; if (g.p) s += `<circle class="tgt" cx="${f2(g.p[0])}" cy="${f2(-g.p[1])}" r="${f2(Math.max(1.4, (U.k || .3) * 9))}"/>`; if (g.q) s += `<circle class="tgt" cx="${f2(g.q[0])}" cy="${f2(-g.q[1])}" r="${f2(Math.max(1.2, (U.k || .3) * 7))}" style="stroke:#7b3fe4"/>`; }
   // snap points near the current tool, small
   const r = Math.max(.5, (U.k || .3) * 3.2);
   if (['tsq', 'sq45', 'sq30', 'comp', 'scale', 'prot', 'conn', 'dim'].includes(S.tool)) for (const q of snapPoints()) s += `<circle class="snapd" cx="${f2(q.p[0])}" cy="${f2(-q.p[1])}" r="${f2(r * .55)}" opacity=".55"/>`;
@@ -632,7 +663,7 @@ function renderOver() {
   if (U.moveS) { const B = layoutBox(TK); const ok = !fitsFrame(B).length; s += `<rect x="${f2(B[0])}" y="${f2(-B[3])}" width="${f2(B[2] - B[0])}" height="${f2(B[3] - B[1])}" fill="${ok ? 'rgba(42,157,75,.06)' : 'rgba(255,77,61,.08)'}" stroke="${ok ? '#2a9d4b' : '#ff4d3d'}" stroke-width=".5" stroke-dasharray="3 2"/>`; const S0 = TK.starts[0].p; s += `<circle cx="${f2(S0[0])}" cy="${f2(-S0[1])}" r="3.2" fill="none" stroke="#7b3fe4" stroke-width=".8"/>`; }
   if (S.tool === 'line' && U.ln && U.ln.p) { const L = U.ln, a = U.lnMouse && U.mouse ? lnHoverAng() : L.ang; let d = U.lnMouse && U.mouse ? Math.max(0, dot(sub(U.mouse, L.p), [Math.cos(a * D2R), Math.sin(a * D2R)])) : 25; const typed = num(U.lnIn); if (typed > 0) d = typed; const q = lnPolar(d || 1, a);
     s += `<circle cx="${f2(L.p[0])}" cy="${f2(-L.p[1])}" r="${f2(r * 1.6)}" fill="none" stroke="#ff8a00" stroke-width="${f2(r * .35)}"/><path class="prev" d="M${P(L.p)}L${P(q)}"/><text x="${f2(q[0] + 2)}" y="${f2(-q[1] - 2)}" font-size="${f2(Math.max(2.4, r * 2.2))}" fill="#0a7cc2">${fmt(Math.round(d * 10) / 10)} &lt;${fmt(a)}°</text>`; }
-  if (S.tool === 'ell' && U.ell) { const G = ellGeom(U.ell); if (!G.why) s += `<ellipse class="prev" cx="${f2(G.c[0])}" cy="${f2(-G.c[1])}" rx="${f2(G.rx)}" ry="${f2(G.ry)}" fill="none" transform="rotate(${f2(-G.rot)} ${f2(G.c[0])} ${f2(-G.c[1])})"/>`; }
+  if (S.tool === 'ell' && U.ell) { const G = ellGeom(U.ell); if (!G.why && G.t1 - G.t0 < 359.5) s += `<path class="prev" fill="none" d="${ellPath(G)}"/>`; else if (!G.why) s += `<ellipse class="prev" cx="${f2(G.c[0])}" cy="${f2(-G.c[1])}" rx="${f2(G.rx)}" ry="${f2(G.ry)}" fill="none" transform="rotate(${f2(-G.rot)} ${f2(G.c[0])} ${f2(-G.c[1])})"/>`; }
   if (S.tool === 'fil' && U.fil && U.fil.l1) { const l = S.lines.find(x => x.id === U.fil.l1.id); if (l) s += `<path d="M${P(l.a)}L${P(l.b)}" stroke="#ff8a00" stroke-width="${f2(r * .7)}" stroke-opacity=".6"/>`; }
   gOver.innerHTML = s;
 }
@@ -689,17 +720,18 @@ function coachNext() {
 let REFQ = null;
 function coachCompute() {
   REFQ = null;
-  const bad = badObjs()[0];
+  const bad = badObjs().filter(o => !(o.rx && o.err.soft))[0];
   if (bad) { const p = bad.a ? add(bad.a, mul(sub(bad.b, bad.a), .5)) : bad.c ? arcPt(bad, (bad.a0 + bad.a1) / 2) : bad.tp; return { title: 'แก้เส้นที่ผิดก่อน', steps: [{ t: 'อ่านคำเตือนของเส้นสีแดง (แตะสัญลักษณ์ ⚠)', d: false, now: true }, { t: (S.shield ? '' : 'เปิดแผ่นกันลบ (Erasing shield) แล้ว') + 'เลือกยางลบ (Eraser) แตะที่เส้นสีแดงเพื่อลบ', d: S.tool === 'erase' }, { t: 'เขียนเส้นนั้นใหม่ให้ถูกต้อง', d: false }], why: bad.err.msg, ghost: { p } }; }
   const cv = coverage(); const order = S.kind === 'iso' ? ['I'] : ['F', 'T', 'L'];
-  const rankTarget = e => { if (e.r) return e.type === 'vis' ? 1 : 6; if (e.type === 'cen') return 0; if (e.type === 'hid') return 5; return e.ang < 0.3 || e.ang > 179.7 ? 2 : Math.abs(e.ang - 90) < 0.3 ? 3 : 4; };
+  const rankTarget = e => { if (e.rx) return .5; if (e.r) return e.type === 'vis' ? 1 : 6; if (e.type === 'cen') return 0; if (e.type === 'hid') return 5; return e.ang < 0.3 || e.ang > 179.7 ? 2 : Math.abs(e.ang - 90) < 0.3 ? 3 : 4; };
   let tgt = null;
   for (const k of order) {
-    const items = [...TK.lines.filter(e => e.view === k), ...TK.arcs.filter(e => e.view === k)].filter(e => cv.map.get(e.id).gap);
+    const items = [...TK.lines.filter(e => e.view === k), ...TK.arcs.filter(e => e.view === k), ...(TK.ells || []).filter(e => e.view === k)].filter(e => cv.map.get(e.id).gap);
     items.sort((a, b) => rankTarget(a) - rankTarget(b) || (a.a ? (rankTarget(a) === 3 ? a.a[0] - b.a[0] : a.a[1] - b.a[1]) || a.a[0] - b.a[0] : 0));
     if (items.length) { tgt = items[0]; break; }
   }
-  if (!tgt) {
+  if (!tgt) { const se = live(S.ells || []).find(o => o.err && o.err.soft);
+    if (se) return { title: 'ตัดส่วนของวงรีที่ถูกบัง (Trim)', steps: [{ t: 'เลือกยางลบ แล้วเลือกโหมด ✂ ตัดเส้นเกิน (Trim) หรือกดปุ่ม "ตัดเส้นเกิน"', d: S.tool === 'erase' && U.eraseMode === 'trim' }, { t: 'แตะบนช่วงของวงรีสีส้มที่อยู่หลังเนื้อชิ้นงาน ระบบตัดที่จุดสัมผัส/จุดตัดกับเส้นอื่น', d: false }], why: 'ภาพไอโซเมตริกไม่เขียนเส้นที่ถูกบัง วงรีของรูหรือทรงกระบอกจึงเหลือเฉพาะส่วนที่มองเห็น', ghost: { p: ellPt(se, (eT0(se) + eT1(se)) / 2) } };
     if (TK.asm) { const A = asmStatus(); const Hs = live(S.hatch);
       const R = TK.asm.regs.find(r => !Hs.some(h => h.reg === r.id));
       if (R) { const c = TK.asm.comps[R.comp]; const H = hatDefault(R); return { title: `ลายตัด: ${c.name}`, steps: [{ t: 'เลือก "ลายตัด" (Hatching) ดินสอ 2H', d: S.tool === 'hatch' }, { t: `ลาย${PATN[H.pat].split(' (')[0]} มุม ${H.ang}° ระยะห่าง ${H.sp} mm (วัสดุ ${c.mat})`, d: false }, { t: 'แตะภายในพื้นที่ (วงสีส้ม)', d: false }], why: 'ใส่ลายตัดเฉพาะเนื้อวัสดุที่ระนาบตัดผ่าน ชิ้นที่ติดกันใช้ลายต่างทิศหรือระยะต่างกัน ชิ้นเดียวกันใช้ลายเดียวกันทุกพื้นที่ ส่วนเพลา สลัก โบลต์ นัต แหวน ลิ่ม ไม่ตัดตามแนวยาว (ISO 128-3)', ghost: { p: R.tp }, steps2: true }; }
@@ -716,6 +748,15 @@ function coachCompute() {
   const need = tgt.type; const vn = TK.views[tgt.view].name.split(' (')[0];
   pc(`เลือกดินสอ ${CFG.pencil[need]}`, S.pencil === CFG.pencil[need]);
   pc(`เลือกชนิดเส้น: ${LT[need].th} (${LT[need].en})`, S.lt === need);
+  if (tgt.rx) { // isometric ellipse
+    const gap = cv.map.get(tgt.id).gap; const full = tgt.t1 - tgt.t0 >= 359.5; const pl0 = Object.keys(ISOPL).find(k => ISOPL[k][1] === tgt.rot) || 'T';
+    pc('เลือกเครื่องมือ "วงรี" (Ellipse) แบบวงรีไอโซเมตริก', S.tool === 'ell' && U.ell && U.ell.mode === 'iso');
+    pc(`เลือก${ISOPL[pl0][0]} และใส่ R ${fmt(tgt.R)} (Ø ${fmt(tgt.R * 2)}) ของวงกลมจริง`, S.tool === 'ell' && U.ell && U.ell.plane === pl0 && Math.abs(num(U.ell.dm ? num(U.ell.r) / 2 : U.ell.r) - tgt.R) < .01);
+    const pl = planPoint(tgt.c); if (pl) { REFQ = pl.steps[0].from; pl.steps.forEach((x, i) => pc(`ใช้บรรทัดสเกลหาจุดศูนย์กลาง: ${i ? 'จากเครื่องหมายที่ทำไว้' : 'จาก' + pname(x.from)} วัด ${fmt(x.d)} mm ${dirName(x.u)} แล้วทำเครื่องหมาย`, false)); }
+    pc(full ? 'แตะจุดศูนย์กลาง แล้วกด "เขียนวงรี"' : `แตะจุดศูนย์กลาง ติ๊ก "เฉพาะบางส่วน" มุม ${fmt(Math.round(nang(gap[0]) * 10) / 10)}° ถึง ${fmt(Math.round((nang(gap[0]) + gap[1] - gap[0]) * 10) / 10)}° (หรือเขียนเต็มวงแล้วตัดส่วนที่ถูกบังด้วย Trim ภายหลัง)`, false);
+    markNow(st);
+    return { title: `ภาพไอโซเมตริก: วงรี R${fmt(tgt.R)} (${ISOPL[pl0][0]})`, steps: st, why: 'วงกลมบนผิวชิ้นงานจะปรากฏเป็นวงรีในภาพไอโซเมตริก แกนยาว 1.22×Ø แกนสั้น 0.71×Ø เขียนวงรีก่อนแล้วจึงต่อเส้นตรงให้สัมผัสวงรี (จุดสัมผัสเป็นจุดดูดได้)', ghost: { p: tgt.c, q: REFQ, ell: { c: tgt.c, rx: tgt.rx, ry: tgt.ry, rot: tgt.rot, R: tgt.R, t0: nang(gap[0]), t1: nang(gap[0]) + gap[1] - gap[0] } }, auto: { kind: 'ell', mark: (planPoint(tgt.c) || { steps: [null] }).steps[0], type: 'vis', c: isSnap(tgt.c) ? tgt.c : null, plane: pl0, R: tgt.R, full, t0: nang(gap[0]), t1: nang(gap[0]) + gap[1] - gap[0] } };
+  }
   if (tgt.r) { // arc
     const gap = cv.map.get(tgt.id).gap; const full = tgt.a1 - tgt.a0 >= 359.5;
     pc('เลือกวงเวียน (Compass)', S.tool === 'comp');
@@ -935,12 +976,13 @@ function startAt(P, pref) {
 // one click: pencil, line type, tool, orientation and placement for the coach's next line
 async function autoSetup() {
   const C = coachNext(); const a = C && C.auto; if (!a) { info('ทำตามขั้นตอนในแท็บผู้ช่วย', C ? C.title : ''); return; }
-  if (a.mark && !(a.kind === 'line' && a.p) && !(a.kind === 'arc' && a.c)) { // first measure the start point with the scale
+  if (a.mark && !(a.kind === 'line' && a.p) && !((a.kind === 'arc' || a.kind === 'ell') && a.c)) { // first measure the start point with the scale
     selectTool('scale'); S.scale = '1:1'; U.scaleRef = a.mark.from; const dirs = scaleDirs(); U.scaleDir = Math.max(0, dirs.findIndex(d => dot(d.u, a.mark.u) > 0.999)); U.scaleD = '';
     save(); renderAll(); setTimeout(() => { const i = ROOT.querySelector('#dtSD'); if (i) i.focus(); }, 30);
     info('ต้องวัดตำแหน่งจุดเริ่มก่อน', `วางบรรทัดสเกลที่${pname(a.mark.from)}ให้แล้ว พิมพ์ระยะ ${fmt(a.mark.d)} mm แล้วกด "ทำเครื่องหมาย" จากนั้นกด 🪄 อีกครั้ง`); return; }
   S.lt = a.type; S.pencil = CFG.pencil[a.type];
   if (a.kind === 'arc') { selectTool('comp'); if (a.c) { U.comp.c = a.c; U.comp.full = a.full; if (!a.full) { U.comp.a0 = String(Math.round(a.a0 * 10) / 10); U.comp.a1 = String(Math.round(a.a1 * 10) / 10); } } save(); renderAll(); setTimeout(() => { const i = ROOT.querySelector('#dtR'); if (i) i.focus(); }, 30); info('จัดเครื่องมือให้แล้ว', `ดินสอ ${S.pencil} · ${LT[a.type].th} · วงเวียน` + (a.c ? ' ปักที่จุดศูนย์กลางแล้ว พิมพ์รัศมีเอง' : ' ทำเครื่องหมายจุดศูนย์กลางก่อน')); return; }
+  if (a.kind === 'ell') { selectTool('ell'); Object.assign(U.ell, { mode: 'iso', plane: a.plane, r: String(a.R), dm: false, part: !a.full, t0: String(Math.round(a.t0 * 10) / 10), t1: String(Math.round(a.t1 * 10) / 10) }); if (a.c) U.ell.c = a.c; save(); renderAll(); info('จัดเครื่องมือให้แล้ว', `ดินสอ ${S.pencil} · วงรีไอโซเมตริก R${fmt(a.R)} ${ISOPL[a.plane][0]}` + (a.c ? ' ที่จุดศูนย์กลางแล้ว กด "เขียนวงรี"' : ' แตะจุดศูนย์กลาง')); return; }
   if (a.kind === 'conn') { selectTool('conn'); save(); renderAll(); info('จัดเครื่องมือให้แล้ว', 'ขอบตรงต่อจุด: แตะจุดล่างแล้วแตะจุดบน'); return; }
   ensureTsq(); U.q = null;
   if (a.tool === 'tsq') { S.tool = 'tsq'; U.edgePref = 'tsq'; }
@@ -1014,7 +1056,7 @@ function renderCtx() {
     else h += `${C.c ? `<span>ศูนย์กลาง ${ptxt(C.c)}</span>` : '<span class="hint" style="flex-basis:auto">แตะจุดศูนย์กลาง (ต้องเป็นจุดตัดหรือเครื่องหมาย)</span>'}${md === 'cd' ? `<label>เส้นผ่านศูนย์กลาง Ø <input id="dtD" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(C.d || '')}"> mm</label>` : ''}<label${md === 'cd' ? ' hidden' : ''}>รัศมี R <input id="dtR" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" step="0.5" min="0" value="${esc(C.r)}"> mm</label><label><input type="checkbox" id="dtFull" ${C.full ? 'checked' : ''}> วงกลมเต็มวง</label>${C.full ? '' : `<label>มุมเริ่ม <input id="dtA0" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(C.a0)}">°</label><label>มุมจบ <input id="dtA1" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(C.a1)}">°</label>`}<button class="b go" data-act="arc">เขียนส่วนโค้ง ✓</button><span class="hint">มุมวัดทวนเข็มนาฬิกาจากแนวขวา (0°) · ${md === 'cd' ? 'ระบบหารสองเป็นรัศมีให้' : 'แบบบอก Ø ให้เลือก "ศูนย์กลาง + D" หรือพิมพ์ 30/2'} · ทุกช่องพิมพ์สูตรได้ เช่น 60/2+5 · ไส้วงเวียนต้องเบอร์เดียวกับดินสอของเส้นชนิดนั้น</span>`;
   } else if (t === 'ell') { const E = U.ell; const G = ellGeom(E);
     h = `<span class="lab">วงรี (ELLIPSE)</span><span class="seg">${[['iso', 'วงรีไอโซเมตริก (Isocircle)'], ['axis', 'กำหนดแกน (Axis)']].map(([k, l]) => `<button class="b" data-elm="${k}" aria-pressed="${E.mode === k}">${l}</button>`).join('')}</span>${E.c ? `<span>ศูนย์กลาง ${ptxt(E.c)}</span>` : '<span class="hint" style="flex-basis:auto">👉 แตะจุดศูนย์กลาง (จุดตัดของเส้นศูนย์กลาง/เครื่องหมาย)</span>'}`;
-    if (E.mode === 'iso') h += `<span class="seg">${Object.entries(ISOPL).map(([k, [l]]) => `<button class="b" data-epl="${k}" aria-pressed="${(E.plane || 'T') === k}">${l}</button>`).join('')}</span><span class="seg"><button class="b" data-edm="0" aria-pressed="${!E.dm}">R</button><button class="b" data-edm="1" aria-pressed="${!!E.dm}">Ø</button></span><label>${E.dm ? 'Ø วงกลมจริง' : 'R วงกลมจริง'} <input id="dtER" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(E.r || '')}"> mm</label>`;
+    if (E.mode === 'iso') h += `<span class="seg">${Object.entries(ISOPL).map(([k, [l]]) => `<button class="b" data-epl="${k}" aria-pressed="${(E.plane || 'T') === k}">${l}</button>`).join('')}</span><span class="seg"><button class="b" data-edm="0" aria-pressed="${!E.dm}">R</button><button class="b" data-edm="1" aria-pressed="${!!E.dm}">Ø</button></span><label>${E.dm ? 'Ø วงกลมจริง' : 'R วงกลมจริง'} <input id="dtER" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(E.r || '')}"> mm</label><label><input type="checkbox" id="dtEP" ${E.part ? 'checked' : ''}> เฉพาะบางส่วน</label>${E.part ? `<label>มุมเริ่ม <input id="dtET0" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(E.t0 || '')}">°</label><label>มุมจบ <input id="dtET1" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(E.t1 || '')}">°</label>` : ''}`;
     else h += `<label>ครึ่งแกนยาว a <input id="dtERx" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(E.rx || '')}"></label><label>ครึ่งแกนสั้น b <input id="dtERy" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(E.ry || '')}"></label><label>มุมแกนยาว <input id="dtERot" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(E.rot || '0')}">°</label>`;
     h += `${G.why ? '' : `<span>แกนยาว ${fmt(Math.round(G.rx * 200) / 100)} · แกนสั้น ${fmt(Math.round(G.ry * 200) / 100)} mm</span>`}<button class="b go" data-act="ellok">เขียนวงรี ✓</button><span class="hint">${E.mode === 'iso' ? 'วงกลมบนผิวของภาพไอโซเมตริกจะเป็นวงรี: แกนยาว = 1.22 × Ø แกนสั้น = 0.71 × Ø · ระนาบบนแกนยาวเป็นแนวนอน · เขียนด้วยมือใช้วิธี 4 จุดศูนย์กลาง (Four-centre method)' : 'มุมวัดทวนเข็มนาฬิกาจากแนวขวา'} · พิมพ์สูตรได้ เช่น 40/2</span>`;
   } else if (t === 'fil') { const F = U.fil;
@@ -1135,7 +1177,7 @@ function ctxEvents() {
   c.addEventListener('input', e => {
     const id = e.target.id, v = e.target.value;
     if (id === 'dtLen') U.len = v; else if (id === 'dtBack') U.back = v;
-    else if (id === 'dtER') { U.ell.r = v; renderOver(); } else if (id === 'dtERx') { U.ell.rx = v; renderOver(); } else if (id === 'dtERy') { U.ell.ry = v; renderOver(); } else if (id === 'dtERot') { U.ell.rot = v; renderOver(); }
+    else if (id === 'dtER') { U.ell.r = v; renderOver(); } else if (id === 'dtET0') { U.ell.t0 = v; renderOver(); } else if (id === 'dtET1') { U.ell.t1 = v; renderOver(); } else if (id === 'dtERx') { U.ell.rx = v; renderOver(); } else if (id === 'dtERy') { U.ell.ry = v; renderOver(); } else if (id === 'dtERot') { U.ell.rot = v; renderOver(); }
     else if (id === 'dtFR') U.fil.r = v; else if (id === 'dtFD1') U.fil.d1 = v; else if (id === 'dtFD2') U.fil.d2 = v; else if (id === 'dtLN') U.lnIn = v;
     else if (id === 'dtSL') U.selL = v; else if (id === 'dtSR') U.selR = v; else if (id === 'dtSD2') U.selD = v; else if (id === 'dtSA0') U.selA0 = v; else if (id === 'dtSA1') U.selA1 = v; else if (id === 'dtSRx') U.selRx = v; else if (id === 'dtSRy') U.selRy = v; else if (id === 'dtSRot') U.selRot = v;
     else if (id === 'dtR') { U.comp.r = v; renderTools(); } else if (id === 'dtD') { U.comp.d = v; renderTools(); } else if (id === 'dtA0') U.comp.a0 = v; else if (id === 'dtA1') U.comp.a1 = v;
@@ -1149,6 +1191,7 @@ function ctxEvents() {
   });
   c.addEventListener('change', e => {
     const id = e.target.id;
+    if (id === 'dtEP') { U.ell.part = e.target.checked; renderCtx(); renderOver(); return; }
     if (id === 'dtLO') { U.ln.ortho = e.target.checked; renderOver(); return; }
     if (id === 'dtFull') { U.comp.full = e.target.checked; renderCtx(); renderTools(); }
     else if (id === 'dtShield') { S.shield = e.target.checked; save(); renderToolbar(); }
@@ -1178,11 +1221,19 @@ function compGeom(C) { // -> {c, r, a0, a1} or {why}
 }
 /* ELLIPSE: isocircle (isometric circle on a plane) or by axes */
 const ISOPL = { T: ['ระนาบบน (Top)', 0], R: ['ระนาบขวา (แกน 30°)', 60], L: ['ระนาบซ้าย (แกน 150°)', 120] };
-function ellGeom(E) { if (!E.c) return { why: 'แตะจุดศูนย์กลางก่อน' }; if (E.mode === 'iso') { const R = E.dm ? num(E.r) / 2 : num(E.r); if (!(R > 0)) return { why: 'พิมพ์รัศมีของวงกลมจริง' }; return { c: E.c, rx: R * Math.sqrt(1.5), ry: R * Math.SQRT1_2, rot: ISOPL[E.plane || 'T'][1], R }; }
+function ellGeom(E) { if (!E.c) return { why: 'แตะจุดศูนย์กลางก่อน' }; if (E.mode === 'iso') { const R = E.dm ? num(E.r) / 2 : num(E.r); if (!(R > 0)) return { why: 'พิมพ์รัศมีของวงกลมจริง' }; const rg = E.part ? (() => { let a = num(E.t0), b = num(E.t1); if (isNaN(a) || isNaN(b)) return null; a = nang(a); b = nang(b); if (b <= a) b += 360; return [a, b]; })() : [0, 360]; if (!rg) return { why: 'พิมพ์มุมเริ่มและมุมจบของส่วนโค้ง' }; return { c: E.c, rx: R * Math.sqrt(1.5), ry: R * Math.SQRT1_2, rot: ISOPL[E.plane || 'T'][1], R, t0: rg[0], t1: rg[1] }; }
   const a = num(E.rx), b = num(E.ry), rot = num(E.rot) || 0; if (!(a > 0 && b > 0)) return { why: 'พิมพ์ครึ่งแกนยาวและครึ่งแกนสั้น' }; return { c: E.c, rx: Math.max(a, b), ry: Math.min(a, b), rot: a >= b ? rot : rot + 90 }; }
-function makeEll(G, t, pen) { const e = { id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), c: G.c.slice(), rx: G.rx, ry: G.ry, rot: nang(G.rot) % 180, iso: G.R || null, t, pen, at: S.n, err: null };
+function sameEll(x, e) { return dist(x.c, e.c) < .3 && Math.abs(x.rx - e.rx) < .3 && Math.abs(x.ry - e.ry) < .3 && Math.abs(((x.rot - e.rot) % 180 + 180) % 180) < 1; }
+function eIv(x, tol = 1.5) { if (eFull(x)) return [[-1, 721]]; return [-360, 0, 360].map(k => [eT0(x) + k - tol, eT1(x) + k + tol]); }
+function checkEll(e, t) { const tg = (TK.ells || []).filter(x => sameEll(x, e));
+  if (!tg.length) { const near = (TK.ells || []).find(x => dist(x.c, e.c) < .3); return { cat: 'acc', title: near ? 'ขนาดหรือระนาบของวงรีไม่ตรงแบบ' : 'วงรีนี้ไม่มีในแบบงาน', msg: !(TK.ells || []).length ? 'งานนี้ไม่มีวงรีในเฉลย ถ้าใช้ฝึกหรือช่วยร่าง ให้เขียนเป็นเส้นร่าง (Construction) แล้วลบออกก่อนส่ง' : near ? `จุดศูนย์กลางถูกแล้ว แต่ต้องเป็นวงรีของวงกลม R${fmt(near.R)} บน${(ISOPL[Object.keys(ISOPL).find(k => ISOPL[k][1] === near.rot)] || ['ระนาบที่ถูกต้อง'])[0]}` : 'ตำแหน่งจุดศูนย์กลางไม่ตรงกับรูหรือส่วนโค้งในแบบ ตรวจระยะที่วัดจากมุมของชิ้นงานตามแนวแกนไอโซเมตริก' }; }
+  if (t !== 'vis') return { cat: 'line', title: 'ชนิดเส้นไม่ถูกต้อง', msg: 'ภาพไอโซเมตริกเขียนเฉพาะเส้นที่มองเห็นด้วยเส้นเต็มหนา' };
+  const s0 = eT0(e), s1 = eT1(e); const iv = tg.flatMap(x => eIv(x)); if (insideU([s0, s1], iv) || eFull(e) && tg.some(eFull)) return null;
+  if (overlapU([s0, s1], iv) || eFull(e)) return { cat: 'acc', soft: true, title: 'ตัดส่วนของวงรีที่มองไม่เห็นออก', msg: 'วงรีนี้ถูกต้อง แต่บางส่วนถูกเนื้อชิ้นงานบัง (ภาพไอโซเมตริกไม่เขียนเส้นที่ถูกบัง) ใช้ ✂ ตัดเส้นเกิน (Trim) แตะช่วงที่ต้องเอาออก ไม่หักคะแนน แต่ต้องตัดก่อนส่ง' };
+  return { cat: 'acc', title: 'ส่วนนี้ของวงรีถูกบัง', msg: 'ช่วงนี้มองไม่เห็นในภาพไอโซเมตริก ให้ลบออก' }; }
+function makeEll(G, t, pen) { const e = { id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), c: G.c.map(v => Math.round(v * 1000) / 1000), rx: G.rx, ry: G.ry, rot: nang(G.rot) % 180, iso: G.R || null, t0: G.t0 == null ? 0 : G.t0, t1: G.t1 == null ? 360 : G.t1, t, pen, at: S.n, err: null };
   const pm = penCheck(t); if (pm) { e.err = { cat: 'line', title: 'ดินสอไม่เหมาะกับชนิดเส้น', msg: pm }; warn('line', e.err.title, pm); }
-  else if (t !== 'cons' && t !== 'cen') { const tg = (TK.ells || []).find(x => dist(x.c, e.c) < .3 && Math.abs(x.rx - e.rx) < .3 && Math.abs(x.ry - e.ry) < .3 && Math.abs(((x.rot - e.rot) % 180 + 180) % 180) < 1); if (!tg) { e.err = { cat: 'acc', title: 'วงรีนี้ไม่มีในแบบงาน', msg: (TK.ells || []).length ? 'ตำแหน่ง ขนาด หรือระนาบของวงรีไม่ตรงกับแบบ' : 'งานนี้ไม่มีวงรีในเฉลย ถ้าใช้ฝึกหรือช่วยร่าง ให้เขียนเป็นเส้นร่าง (Construction) แล้วลบออกก่อนส่ง' }; warn('acc', e.err.title, e.err.msg, { free: S.mode === 'tut' }); } }
+  else if (t !== 'cons') { const er = checkEll(e, t); if (er) { e.err = er; if (!er.soft) warn(er.cat, er.title, er.msg, { free: S.mode === 'tut' && er.cat === 'acc' && !(TK.ells || []).length }); else info(er.title, er.msg); } }
   S.ells.push(e); S.order.push(e.id); bump(); return e; }
 function doEll() { const G = ellGeom(U.ell); if (G.why) { info(G.why, 'พิมพ์สูตรคำนวณได้ เช่น 40/2'); return; } if (!needPen()) return; makeEll(G, S.lt, S.pencil); if (S.lt !== 'cons' && !live(S.ells).at(-1).err) good('เขียนวงรีแล้ว ✓', `แกนยาว ${fmt(Math.round(G.rx * 200) / 100)} · แกนสั้น ${fmt(Math.round(G.ry * 200) / 100)} mm`); }
 /* FILLET / CHAMFER on two straight lines (keeps the side you tapped, like AutoCAD) */
@@ -1228,7 +1279,7 @@ function sizePanel(o) { const C = 'type="text" inputmode="text" autocomplete="of
   if (o.rx) return o.iso ? `<span class="lab">📏 วงรีไอโซเมตริก</span><span class="seg">${Object.entries(ISOPL).map(([k, [l]]) => `<button class="b" data-spl="${k}" aria-pressed="${(U.selPl || Object.keys(ISOPL).find(q => ISOPL[q][1] === Math.round(o.rot))) === k}">${l}</button>`).join('')}</span><label>R วงกลมจริง <input id="dtSR" ${C} value="${esc(U.selR != null ? U.selR : fmt(Math.round(o.iso * 100) / 100))}"> mm</label><button class="b go" data-act="seledit">ปรับขนาด ✓</button>` : `<span class="lab">📏 วงรี</span><label>ครึ่งแกนยาว <input id="dtSRx" ${C} value="${esc(U.selRx != null ? U.selRx : fmt(Math.round(o.rx * 100) / 100))}"></label><label>ครึ่งแกนสั้น <input id="dtSRy" ${C} value="${esc(U.selRy != null ? U.selRy : fmt(Math.round(o.ry * 100) / 100))}"></label><label>มุม <input id="dtSRot" ${C} value="${esc(U.selRot != null ? U.selRot : fmt(Math.round(o.rot * 10) / 10))}">°</label><button class="b go" data-act="seledit">ปรับขนาด ✓</button>`;
   const full = o.a1 - o.a0 >= 359.5; return `<span class="lab">📏 ${full ? 'วงกลม' : 'ส่วนโค้ง'}</span><label>รัศมี R <input id="dtSR" ${C} value="${esc(U.selR != null ? U.selR : fmt(o.r))}"></label><label>หรือ Ø <input id="dtSD2" ${C} value="${esc(U.selD || '')}" placeholder="${fmt(o.r * 2)}"></label>${full ? '' : `<label>มุมเริ่ม <input id="dtSA0" ${C} value="${esc(U.selA0 != null ? U.selA0 : fmt(Math.round(o.a0 * 10) / 10))}">°</label><label>มุมจบ <input id="dtSA1" ${C} value="${esc(U.selA1 != null ? U.selA1 : fmt(Math.round(o.a1 * 10) / 10))}">°</label>`}<button class="b go" data-act="seledit">ปรับขนาด ✓</button><span class="hint">ใส่ Ø แล้วระบบหารสองให้ · พิมพ์สูตรได้ เช่น 30/2</span>`; }
 function editSel(o) { if (o.a) { const Ln = num(U.selL); if (!(Ln > 0)) { info('พิมพ์ความยาว', ''); return; } const u = nrm(sub(o.b, o.a)); const keepA = (U.selKeep || 'a') === 'a'; const n = keepA ? remakeLine(o, o.a, add(o.a, mul(u, Ln)).map(v => Math.round(v * 1000) / 1000)) : remakeLine(o, sub(o.b, mul(u, Ln)).map(v => Math.round(v * 1000) / 1000), o.b); U.sel = n.id; if (!n.err) good('ปรับความยาวเป็น ' + fmt(Ln) + ' mm ✓', ''); renderAll(); return; }
-  if (o.rx) { const E = { mode: o.iso ? 'iso' : 'axis', c: o.c, plane: U.selPl || Object.keys(ISOPL).find(k => ISOPL[k][1] === Math.round(o.rot)) || 'T', r: U.selR, rx: U.selRx, ry: U.selRy, rot: U.selRot }; const G = ellGeom(E); if (G.why) { info(G.why, ''); return; } o.del = true; const n = makeEll(G, o.t, o.pen); U.sel = n.id; renderAll(); return; }
+  if (o.rx) { const E = { mode: o.iso ? 'iso' : 'axis', c: o.c, plane: U.selPl || Object.keys(ISOPL).find(k => ISOPL[k][1] === Math.round(o.rot)) || 'T', r: U.selR, rx: U.selRx, ry: U.selRy, rot: U.selRot }; const G = ellGeom(E); if (G.why) { info(G.why, ''); return; } G.t0 = o.t0; G.t1 = o.t1; o.del = true; const n = makeEll(G, o.t, o.pen); U.sel = n.id; renderAll(); return; }
   const r = U.selD ? num(U.selD) / 2 : num(U.selR); if (!(r > 0)) { info('พิมพ์รัศมีหรือเส้นผ่านศูนย์กลาง', ''); return; } const full = o.a1 - o.a0 >= 359.5; const a0 = full ? 0 : num(U.selA0 != null && U.selA0 !== '' ? U.selA0 : o.a0), a1 = full ? 360 : num(U.selA1 != null && U.selA1 !== '' ? U.selA1 : o.a1);
   const k = U.comp, kl = S.lt, kp = S.pencil; S.lt = o.t; S.pencil = o.pen; o.del = true; U.comp = { mode: 'cr', c: o.c, r: String(r), full, a0: String(a0), a1: String(a1) }; doArc(); const n = S.arcs.at(-1); U.comp = k; S.lt = kl; S.pencil = kp; U.sel = n.id; if (!n.err) good(`แก้ขนาดเป็น R${fmt(Math.round(r * 1000) / 1000)} (Ø${fmt(Math.round(r * 2000) / 1000)}) ✓`, ''); renderAll(); }
 function doArc() {
@@ -1717,6 +1768,7 @@ function printReport() {
 /* ---------------- start screen & guide ---------------- */
 function thumb(p) { const m = /viewBox="([^"]+)"/.exec(p.refIso); const inner = p.refIso.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''); return `<svg viewBox="${m ? m[1] : '0 0 100 100'}" class="ws"><g>${inner}</g></svg>`; }
 const ST = { kind: 'ortho', mode: 'tut', lvl: 1, hand: 'R', limit: 0, paper: LS.get('dt-paper', 'A4L') };
+function S_ISO2() { return ST.kind === 'iso' ? `<button class="opt" data-k="lvl" data-v="2" aria-pressed="${ST.lvl === 2}">ปานกลาง I<small>รูกลม ทรงกระบอก ใช้วงรีไอโซเมตริก</small></button>` : ''; }
 function openStart() {
   const m = ROOT.querySelector('#dtStart'); const best = LS.get('dt-best-v1', {}); const cur = LS.get('dt-cur-v1', null);
   const list = PARTS.filter(p => p.lvl === ST.lvl && (ST.kind === 'ortho' || p.iso));
@@ -1727,14 +1779,14 @@ function openStart() {
   <div class="row"><b style="min-width:92px">โหมด</b>${opt('mode', 'tut', 'โหมดฝึก (Tutorial)', 'มีผู้ช่วยบอกขั้นตอนทีละขั้น')}${opt('mode', 'test', 'โหมดทดสอบ (Test)', 'ไม่มีผู้ช่วย ให้คะแนนตามเกณฑ์')}${ST.mode === 'test' ? `<label style="margin-left:6px">เวลา <select data-limit="1" style="font:inherit;padding:6px">${[0, 20, 30, 45, 60, 90].map(x => `<option value="${x}" ${ST.limit === x ? 'selected' : ''}>${x ? x + ' นาที' : 'ไม่จำกัด'}</option>`).join('')}</select></label>` : ''}</div>
   <div class="row"><b style="min-width:92px">กระดาษ</b>${['A4L', 'A4P', 'A3L', 'A3P', 'A2L'].map(k => opt('paper', k, PAPERS[k].n, k === 'A4L' ? 'ค่าเริ่มต้น งานทั่วไป' : k === 'A3L' ? 'งานใหญ่/ภาพประกอบ' : '')).join('')}</div>
   <div class="row"><b style="min-width:92px">มือที่ถนัด</b>${opt('hand', 'R', 'ถนัดขวา', 'หัวไม้ทีชิดขอบซ้าย')}${opt('hand', 'L', 'ถนัดซ้าย', 'หัวไม้ทีชิดขอบขวา')}</div>
-  <div class="row"><b style="min-width:92px">ระดับ</b>${opt('lvl', 1, 'พื้นฐาน B', 'ผิวเรียบ เส้นตรง')}${ST.kind === 'ortho' ? opt('lvl', 2, 'ปานกลาง I', 'รู วงกลม ส่วนโค้ง ใช้วงเวียน') + opt('lvl', 3, 'ภาพประกอบ A', 'Assembly ภาพตัด ลายตัด บอลลูน ตารางชิ้นส่วน') : ''}<button class="ghostb" data-guide="1" style="margin-left:auto">📘 คู่มือเครื่องมือ</button></div>
+  <div class="row"><b style="min-width:92px">ระดับ</b>${opt('lvl', 1, 'พื้นฐาน B', 'ผิวเรียบ เส้นตรง')}${S_ISO2()}${ST.kind === 'ortho' ? opt('lvl', 2, 'ปานกลาง I', 'รู วงกลม ส่วนโค้ง ใช้วงเวียน') + opt('lvl', 3, 'ภาพประกอบ A', 'Assembly ภาพตัด ลายตัด บอลลูน ตารางชิ้นส่วน') : ''}<button class="ghostb" data-guide="1" style="margin-left:auto">📘 คู่มือเครื่องมือ</button></div>
   <div class="grid">${list.map(p => { const b = best[p.code + '|' + ST.kind + '|' + ST.mode]; return `<button class="card" data-code="${p.code}">${thumb(p)}<b>${p.code}</b><span>${esc(p.th)}</span>${b != null ? `<em>คะแนนดีสุด ${b}</em>` : ''}</button>`; }).join('')}</div>
   <p class="en">งานแต่ละชิ้นใช้โมเดลและเฉลยเดียวกับ <a href="/exercises/">แบบฝึก 90 ชิ้นงาน</a> · งานที่ทำค้างและคะแนนเก็บไว้ในเบราว์เซอร์ของเครื่องนี้เท่านั้น</p>`;
   m.querySelectorAll('.card svg .t, .card svg text, .card svg .ah, .card svg .fa').forEach(x => x.remove());
   m.hidden = false;
   m.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.k) { ST[b.dataset.k] = b.dataset.k === 'lvl' ? +b.dataset.v : b.dataset.v; if (b.dataset.k === 'paper') LS.set('dt-paper', b.dataset.v); if (ST.kind === 'iso') ST.lvl = 1; openStart(); return; }
+    if (b.dataset.k) { ST[b.dataset.k] = b.dataset.k === 'lvl' ? +b.dataset.v : b.dataset.v; if (b.dataset.k === 'paper') LS.set('dt-paper', b.dataset.v); if (ST.kind === 'iso' && ST.lvl > 2) ST.lvl = 1; openStart(); return; }
     if (b.dataset.guide) { openGuide(); return; }
     if (b.dataset.resume) { S = LS.get('dt-cur-v1'); S.t0 = Date.now(); ensureS(); TK = buildTask(S.code, S.kind, S.off); SNAPV = -1; m.hidden = true; fitView(); renderStatic(); renderAll(); startTimer(); return; }
     if (b.dataset.code) { m.hidden = true; startTask(b.dataset.code); }
@@ -1784,6 +1836,6 @@ function boot() {
   window.addEventListener('beforeunload', () => { if (S && !S.finished) { S.used = elapsed(); S.t0 = Date.now(); save(); } });
 }
 // expose a tiny API for automated tests
-window.DT = { num, get S() { return S; }, get TK() { return TK; }, coverage, computeScore, coachNext, startTask: (c, k, m) => { ST.kind = k || 'ortho'; ST.mode = m || 'tut'; startTask(c); }, _addLine: (a, b) => addLine(a, b, 'test'), _addArc: (c, r, a0, a1) => { U.comp = { c, r: String(r), a0: String(a0), a1: String(a1), full: a1 - a0 >= 359.5 }; doArc(); }, finish, _set: o => { Object.assign(S, o); renderAll(); }, dimStatus, letterStatus, asmStatus, _hatch: (id, o) => { const R = regOf(id); U.hat = { pat: 'gen', ang: 45, sp: 3, ...(o || {}) }; U.hatAuto = !o; S.tool = 'hatch'; S.pencil = '2H'; doHatch(R.tp); }, _bal: (p, c, n) => { S.tool = 'bal'; U.balN = n; U.balP = p; doBal(c); }, _plist: rows => { S.plist = rows; bump(); }, _lib: (o, P) => { U.lib = o; U.libP = P; placeLib(); }, _trim: (p) => trimAt(p, 1), openPL };
+window.DT = { num, _ell: (c, R, rot, t0 = 0, t1 = 360) => makeEll({ c, rx: R * Math.sqrt(1.5), ry: R * Math.SQRT1_2, rot, R, t0, t1 }, S.lt, S.pencil), _trimEll: p => { const e = live(S.ells).find(x => ellDist(x, p) < .5); if (e) trimEll(e, p); return !!e; }, get S() { return S; }, get TK() { return TK; }, coverage, computeScore, coachNext, startTask: (c, k, m) => { ST.kind = k || 'ortho'; ST.mode = m || 'tut'; startTask(c); }, _addLine: (a, b) => addLine(a, b, 'test'), _addArc: (c, r, a0, a1) => { U.comp = { c, r: String(r), a0: String(a0), a1: String(a1), full: a1 - a0 >= 359.5 }; doArc(); }, finish, _set: o => { Object.assign(S, o); renderAll(); }, dimStatus, letterStatus, asmStatus, _hatch: (id, o) => { const R = regOf(id); U.hat = { pat: 'gen', ang: 45, sp: 3, ...(o || {}) }; U.hatAuto = !o; S.tool = 'hatch'; S.pencil = '2H'; doHatch(R.tp); }, _bal: (p, c, n) => { S.tool = 'bal'; U.balN = n; U.balP = p; doBal(c); }, _plist: rows => { S.plist = rows; bump(); }, _lib: (o, P) => { U.lib = o; U.libP = P; placeLib(); }, _trim: (p) => trimAt(p, 1), openPL };
 boot();
 })();
