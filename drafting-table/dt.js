@@ -1,5 +1,6 @@
 /* โต๊ะเขียนแบบเสมือน (Virtual drafting table) — trains manual drafting instruments before CAD.
    Geometry of every task comes from the 90-exercise models (same answer as the worksheets). Units: mm on paper, y up. */
+const DT_BASE = (document.currentScript && document.currentScript.src) ? new URL('.', document.currentScript.src).href : location.href;
 (function () {
 'use strict';
 const PARTS = window.DT_PARTS || [];
@@ -290,7 +291,7 @@ async function loadRef(file) {
   if (!file) return; const name = file.name || 'แบบงาน';
   try {
     if (/pdf$/i.test(file.type) || /\.pdf$/i.test(name)) {
-      info('กำลังเปิด PDF…', ''); const lib = await import(new URL('vendor/pdf.min.mjs', location.href).href); lib.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.mjs', location.href).href;
+      info('กำลังเปิด PDF…', ''); const lib = await import(new URL('vendor/pdf.min.mjs', DT_BASE).href); lib.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.mjs', DT_BASE).href;
       const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise; U.pdfDoc = doc; U.pdfName = name; await refFromPdf(1); return;
     }
     const url = URL.createObjectURL(file); const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
