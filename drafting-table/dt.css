@@ -345,6 +345,7 @@
 /* v21 teacher-assigned link */
 .dt.asg [data-top=new],.dt.asg [data-r=next]{display:none!important}
 .dt-modal .stu{display:inline-block;background:#fff4d6;border:1px solid #f0c75e;border-radius:8px;padding:4px 10px;color:#6b4a00}
+.dt-modal .grid .setH{grid-column:1/-1;margin:8px 0 0;font:600 15px Kanit,sans-serif;color:var(--bp);border-bottom:1px solid var(--ln);padding-bottom:3px}
 .ws{display:block;width:100%;height:auto;font-family:Sarabun,'Noto Sans Thai',sans-serif;background:#fff;color:#000}
 .ws .k{stroke:#000;stroke-width:.5;fill:none;stroke-linejoin:round;stroke-linecap:round}.ws .k2{stroke:#000;stroke-width:.7;fill:none}
 .ws .t,.ws .t2{stroke:#000;stroke-width:.25;fill:none;stroke-linecap:round}.ws .fa{stroke:#d22;stroke-width:.6;fill:none}

@@ -2,7 +2,7 @@
   const PARTS = (window.DT_PARTS || []).map(p => ({ code: p.code, th: p.th, lvl: p.lvl, iso: !!p.iso }));
   const $ = s => document.querySelector(s);
   const KEY = 'dt-teacher-v1';
-  const LVN = { 1: 'พื้นฐาน B', 2: 'ปานกลาง I', 3: 'ภาพประกอบ A' };
+  const LVN = { 1: 'พื้นฐาน B', 2: 'ปานกลาง I', 3: 'ขั้นสูง A' }; const setOf = p => +p.code.slice(1) > 30 ? 2 : 1; const grp = (p, g) => { const [lv, se] = String(g).split('-').map(Number); return p.lvl === lv && setOf(p) === se; };
   const st = Object.assign({ cls: '', cnt: 52, tl: 0, kind: 'ortho', how: 'rand', pool: { ortho: null, iso: null }, names: '', nmInLink: false, asg: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -25,7 +25,7 @@
   }
   function renderPool() {
     const a = avail(); const sel = new Set(pool().map(p => p.code)); let h = '';
-    for (const lv of [1, 2, 3]) { const L = a.filter(p => p.lvl === lv); if (!L.length) continue; h += `<h4>${LVN[lv]} (${L.length})<button data-all="${lv}">เลือกทั้งหมด</button><button data-none="${lv}">ไม่เลือก</button></h4>` + L.map(p => `<label><input type="checkbox" data-c="${p.code}" ${sel.has(p.code) ? 'checked' : ''}> <b>${p.code}</b> ${esc(p.th)}</label>`).join(''); }
+    for (const lv of [1, 2, 3]) for (const se of [1, 2]) { const g = lv + '-' + se; const L = a.filter(p => grp(p, g)); if (!L.length) continue; h += `<h4>${LVN[lv]} · ชุดที่ ${se} (${L.length})<button data-all="${g}">เลือกทั้งหมด</button><button data-none="${g}">ไม่เลือก</button></h4>` + L.map(p => `<label><input type="checkbox" data-c="${p.code}" ${sel.has(p.code) ? 'checked' : ''}> <b>${p.code}</b> ${esc(p.th)}</label>`).join(''); }
     $('#pool').innerHTML = h; $('#poolN').textContent = `เลือกไว้ ${sel.size} งาน`;
   }
   function render() {
@@ -43,7 +43,7 @@
     const b = e.target.closest('button'); if (!b) return;
     if (b.closest('#kind')) { st.kind = b.dataset.v; save(); render(); return; }
     if (b.closest('#how')) { st.how = b.dataset.v; save(); render(); return; }
-    if (b.dataset.all || b.dataset.none) { const lv = +(b.dataset.all || b.dataset.none); const cur = new Set(pool().map(p => p.code)); for (const p of avail().filter(p => p.lvl === lv)) b.dataset.all ? cur.add(p.code) : cur.delete(p.code); st.pool[st.kind] = [...cur]; save(); renderPool(); return; }
+    if (b.dataset.all || b.dataset.none) { const g = b.dataset.all || b.dataset.none; const cur = new Set(pool().map(p => p.code)); for (const p of avail().filter(p => grp(p, g))) b.dataset.all ? cur.add(p.code) : cur.delete(p.code); st.pool[st.kind] = [...cur]; save(); renderPool(); return; }
     if (b.id === 'go') { assign(); return; }
     if (b.dataset.cp) { const n = +b.dataset.cp; const r = rows().find(x => x.n === n); if (r && await copy(r.url)) { b.classList.add('done'); b.textContent = 'คัดลอกแล้ว'; } return; }
     if (b.id === 'cpAll') { const R = rows(); if (!R.length) { toast('กด "แจกงาน" ก่อน'); return; } const t = `งานเขียนแบบ${st.cls ? ' ' + st.cls : ''} (${st.kind === 'ortho' ? 'ภาพฉายมุมที่ 1' : 'ภาพไอโซเมตริก'}${st.tl ? ' เวลา ' + st.tl + ' นาที' : ''})\nเปิดลิงก์ตามเลขที่ของตัวเอง ทำเสร็จกด "ส่งงาน/ประเมิน" แล้วกด "📤 PDF ส่งครู"\n\n` + R.map(r => `${r.n}. ${r.nm ? r.nm + ' ' : ''}${r.code} ${r.th}\n${r.url}`).join('\n'); if (await copy(t)) toast(`คัดลอก ${R.length} ลิงก์แล้ว วางในกลุ่ม LINE ได้เลย`); return; }
