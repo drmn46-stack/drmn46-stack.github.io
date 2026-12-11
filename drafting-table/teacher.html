@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>แจกงานตามเลขที่ · โต๊ะเขียนแบบเสมือน (สำหรับครู)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=Kanit:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bp:#0d3b8e;--cy:#5fd3ff;--ln:#d6e0f0;--mut:#5a6b8c;--ok:#18a058}
+*{box-sizing:border-box}body{margin:0;font-family:Sarabun,'Noto Sans Thai',Tahoma,sans-serif;color:#0b1b3a;background:#eef3fb}
+header{background:var(--bp);color:#fff;padding:12px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font:600 20px Kanit,sans-serif;margin:0}header a{color:#cfe9ff;text-decoration:none;font-size:14px}header .sp{flex:1}
+main{max-width:1180px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:14px 16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(13,59,142,.06)}
+.card h2{font:600 17px Kanit,sans-serif;color:var(--bp);margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:6px 0}
+label{display:inline-flex;align-items:center;gap:6px}
+input[type=text],input[type=number],select,textarea{font:inherit;border:1.5px solid #b9c9e4;border-radius:8px;padding:6px 8px;background:#fff}
+input[type=number]{width:80px}textarea{width:100%;min-height:140px;resize:vertical}
+.seg{display:inline-flex;border:1.5px solid var(--bp);border-radius:10px;overflow:hidden}.seg button{border:0;background:#fff;color:var(--bp);padding:7px 12px;font:600 14px Kanit,sans-serif;cursor:pointer}.seg button[aria-pressed=true]{background:var(--bp);color:#fff}
+.btn{border:0;border-radius:10px;background:var(--bp);color:#fff;font:600 15px Kanit,sans-serif;padding:9px 16px;cursor:pointer}.btn.g{background:#fff;color:var(--bp);border:1.5px solid var(--bp)}.btn.ok{background:var(--ok)}
+.pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px;max-height:260px;overflow:auto;border:1px solid var(--ln);border-radius:10px;padding:8px;margin-top:6px}
+.pool label{font-size:13.5px}.pool h4{grid-column:1/-1;margin:6px 0 2px;font:600 14px Kanit,sans-serif;color:var(--bp);display:flex;gap:10px;align-items:center}.pool h4 button{font-size:12px;padding:2px 8px;border-radius:6px;border:1px solid #9fb3d6;background:#f3f7fd;cursor:pointer}
+.hint{color:var(--mut);font-size:13.5px;margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--ln);padding:5px 6px;text-align:left}th{background:#eef3fb;font-weight:600;position:sticky;top:0}
+td.n{width:56px;font-weight:700;text-align:center}td .lk{font:12px ui-monospace,Consolas,monospace;color:#33496e;word-break:break-all}
+td select{max-width:250px}.cp{white-space:nowrap;border:1px solid #9fb3d6;background:#f3f7fd;border-radius:6px;padding:3px 8px;cursor:pointer;font:inherit;font-size:13px}.cp.done{background:#d8f5e5;border-color:var(--ok)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0b1b3a;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}.toast.on{opacity:1}
+.sum{font-size:13.5px;color:var(--mut)}
+@media print{header,.card:not(.out),.noprint{display:none!important}body{background:#fff}.card{border:0;box-shadow:none;padding:0}td .lk{font-size:9.5px}th{position:static}main{padding:0}}
+</style>
+</head>
+<body>
+<header><h1>👩‍🏫 แจกงานตามเลขที่ (สำหรับครู)</h1><span class="sp"></span><a href="./">← โต๊ะเขียนแบบเสมือน</a><a href="/">หน้าหลัก</a></header>
+<main>
+<div class="card"><h2>1. ห้องเรียนและเงื่อนไข</h2>
+ <div class="row"><label>ห้อง/กลุ่ม (ไม่บังคับ) <input type="text" id="cls" placeholder="เช่น ชย.1/2" maxlength="30" style="width:130px"></label><label>จำนวนนักศึกษา (เลขที่ 1 ถึง) <input type="number" id="cnt" min="1" max="200" value="52"></label><label>เวลาจำกัด <input type="number" id="tl" min="0" max="600" value="0"> นาที <span class="hint">(0 = ไม่จำกัด)</span></label></div>
+ <div class="row"><b>ประเภทงาน</b><span class="seg" id="kind"><button data-v="ortho" aria-pressed="true">ภาพฉายมุมที่ 1</button><button data-v="iso" aria-pressed="false">ภาพไอโซเมตริก</button></span></div>
+ <div class="row"><b>เลือกงานที่จะใช้แจก</b><span class="hint" id="poolN"></span></div>
+ <div class="pool" id="pool"></div>
+ <p class="hint">ทุกลิงก์เปิดเป็น <b>โหมดทดสอบ</b> (ไม่มีผู้ช่วย) ล็อกงานไว้ เปลี่ยนงานเองไม่ได้ เลขที่จะพิมพ์ลงบนแบบงานและหน้าคะแนนใน PDF ที่ส่งครู</p>
+</div>
+<div class="card"><h2>2. วิธีแจกงาน</h2>
+ <div class="row"><span class="seg" id="how"><button data-v="rand" aria-pressed="true">สุ่ม (ไม่ซ้ำกันจนกว่างานจะหมด)</button><button data-v="seq" aria-pressed="false">เรียงตามลำดับ</button><button data-v="same" aria-pressed="false">ทุกคนงานเดียวกัน</button></span><button class="btn" id="go">🎲 แจกงาน</button></div>
+ <p class="hint">แจกแล้วเปลี่ยนงานของแต่ละคนได้ในตารางด้านล่าง ระบบจำการแจกไว้ในเครื่องนี้ (กดแจกใหม่เมื่อต้องการสุ่มใหม่)</p>
+</div>
+<div class="card"><h2>3. รายชื่อนักศึกษา (ไม่บังคับ)</h2>
+ <p class="hint">วางรายชื่อ 1 คนต่อบรรทัด เรียงตามเลขที่ หรือขึ้นต้นด้วยเลขที่ เช่น "12 นายสมชาย ใจดี" (คัดลอกจาก Excel ได้ทั้งคอลัมน์เลขที่และชื่อ) ถ้าว่างไว้ ระบบใช้เฉพาะเลขที่</p>
+ <textarea id="names" placeholder="นายสมชาย ใจดี&#10;นางสาวสมหญิง รักเรียน&#10;..."></textarea>
+ <div class="row"><label><input type="checkbox" id="nmInLink"> ใส่ชื่อในลิงก์ด้วย (ชื่อจะขึ้นบน PDF อัตโนมัติ แต่ลิงก์จะยาวขึ้นและใครเห็นลิงก์ก็เห็นชื่อ)</label></div>
+</div>
+<div class="card out"><h2>4. ลิงก์ของแต่ละคน <span class="sum" id="sum"></span></h2>
+ <div class="row noprint"><button class="btn ok" id="cpAll">📋 คัดลอกทั้งหมด (ส่งในกลุ่ม LINE)</button><button class="btn g" id="csv">⬇ ดาวน์โหลด Excel (CSV)</button><button class="btn g" id="prt">🖨 พิมพ์ใบแจกงาน</button></div>
+ <table><thead><tr><th>เลขที่</th><th>ชื่อ</th><th>งาน</th><th>ลิงก์</th><th class="noprint"></th></tr></thead><tbody id="tb"></tbody></table>
+</div>
+</main>
+<div class="toast" id="toast"></div>
+<script src="dt-data.js?v=21"></script>
+<script src="teacher.js?v=21"></script>
+</body>
+</html>

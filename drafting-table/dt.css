@@ -342,6 +342,9 @@
 .dt-cmd .dt-aidp{top:auto;bottom:calc(100% + 8px);left:auto;right:0;transform:none}
 .osm{stroke-width:2.6px}
 @media (max-width:640px){.dt-ribbon .rb{height:70px}.dt-ribbon .rbi.big{height:70px}.dt-cmd .dt-aid>button{min-width:40px;height:30px}.dt-cmd .cl{flex-basis:100%}}
+/* v21 teacher-assigned link */
+.dt.asg [data-top=new],.dt.asg [data-r=next]{display:none!important}
+.dt-modal .stu{display:inline-block;background:#fff4d6;border:1px solid #f0c75e;border-radius:8px;padding:4px 10px;color:#6b4a00}
 .ws{display:block;width:100%;height:auto;font-family:Sarabun,'Noto Sans Thai',sans-serif;background:#fff;color:#000}
 .ws .k{stroke:#000;stroke-width:.5;fill:none;stroke-linejoin:round;stroke-linecap:round}.ws .k2{stroke:#000;stroke-width:.7;fill:none}
 .ws .t,.ws .t2{stroke:#000;stroke-width:.25;fill:none;stroke-linecap:round}.ws .fa{stroke:#d22;stroke-width:.6;fill:none}
