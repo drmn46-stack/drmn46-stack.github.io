@@ -255,6 +255,18 @@
 .board .gscore .sct{font-size:3.2px;fill:#7a1f1f;font-family:Sarabun,'Noto Sans Thai',sans-serif}
 .board .gscore .scg{font-weight:700;fill:#c62828;font-size:3.6px}
 .board .gscore .sm2{font-size:2.4px}
+/* v18: layers, guides, match */
+.dt-lay{position:absolute;top:54px;right:10px;z-index:30;width:min(430px,94%);max-height:70%;overflow:auto;background:#fff;border:1px solid #b9c7de;border-radius:12px;box-shadow:0 8px 24px rgba(13,59,142,.25);padding:8px 10px;font-size:13px}
+.dt-lay .lh{display:flex;align-items:center;gap:6px;color:var(--bp)}.dt-lay .lh .sp{flex:1}
+.dt-lay button{font:inherit;border:1px solid #c5d2e6;background:#f5f8fd;border-radius:7px;padding:2px 8px;cursor:pointer}
+.dt-lay button[aria-pressed=true]{background:#dbe8ff}
+.dt-lay table{width:100%;border-collapse:collapse;margin:6px 0}.dt-lay td,.dt-lay th{padding:3px 4px;border-bottom:1px solid #eef2f8;text-align:left}
+.dt-lay tr.off td{opacity:.5}.dt-lay input[type=color]{width:30px;height:22px;border:0;padding:0;background:none}
+.dt-lay td input:not([type]){width:9em;font:inherit;border:1px solid #c5d2e6;border-radius:6px;padding:1px 4px}
+.dt-lay .lr{display:flex;gap:6px;align-items:center;margin:4px 0}.dt-lay .lt{color:#5a6b85;font-size:12px;margin:4px 0 0}
+.board .guide{stroke:#00a7e1;stroke-width:.18;stroke-dasharray:1.6 .8;fill:none;opacity:.85}
+.board .miter{stroke:#00a7e1;stroke-width:.3;fill:none}
+.board .gpt{fill:#00a7e1}
 .ws{display:block;width:100%;height:auto;font-family:Sarabun,'Noto Sans Thai',sans-serif;background:#fff;color:#000}
 .ws .k{stroke:#000;stroke-width:.5;fill:none;stroke-linejoin:round;stroke-linecap:round}.ws .k2{stroke:#000;stroke-width:.7;fill:none}
 .ws .t,.ws .t2{stroke:#000;stroke-width:.25;fill:none;stroke-linecap:round}.ws .fa{stroke:#d22;stroke-width:.6;fill:none}

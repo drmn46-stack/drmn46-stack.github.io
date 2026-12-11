@@ -32,9 +32,12 @@ const TOOLS = {
   hatch: { th: 'ลายตัด', en: 'Hatching' }, lib: { th: 'ชิ้นส่วนสำเร็จรูป', en: 'Standard parts' }, bal: { th: 'บอลลูน', en: 'Balloon' },
   tsq: { th: 'ไม้ที', en: 'T-square' }, sq45: { th: 'ฉาก 45°', en: '45° set square' }, sq30: { th: 'ฉาก 30°/60°', en: '30°/60° set square' },
   comp: { th: 'วงเวียน', en: 'Compass' }, prot: { th: 'โปรแทรกเตอร์', en: 'Protractor' }, scale: { th: 'บรรทัดสเกล', en: 'Scale ruler' },
-  conn: { th: 'ขอบตรงต่อจุด', en: 'Straightedge' }, erase: { th: 'ยางลบ', en: 'Eraser' }, shield: { th: 'แผ่นกันลบ', en: 'Erasing shield' }, sel: { th: 'เลือกเส้น', en: 'Select' }, line: { th: 'คำสั่งเส้น', en: 'LINE' }, ell: { th: 'วงรี', en: 'Ellipse' }, fil: { th: 'ลบมุมมน/ตัดมุม', en: 'Fillet/Chamfer' }, text: { th: 'ตัวหนังสือ', en: 'Lettering' }, dim: { th: 'บอกขนาด', en: 'Dimension' },
+  conn: { th: 'ขอบตรงต่อจุด', en: 'Straightedge' }, erase: { th: 'ยางลบ', en: 'Eraser' }, shield: { th: 'แผ่นกันลบ', en: 'Erasing shield' }, sel: { th: 'เลือกเส้น', en: 'Select' }, line: { th: 'คำสั่งเส้น', en: 'LINE' }, match: { th: 'แปรงสี', en: 'Match properties' }, ldr: { th: 'เส้นชี้', en: 'Leader' }, proj: { th: 'เส้นฉาย', en: 'Projection lines' }, ell: { th: 'วงรี', en: 'Ellipse' }, fil: { th: 'ลบมุมมน/ตัดมุม', en: 'Fillet/Chamfer' }, text: { th: 'ตัวหนังสือ', en: 'Lettering' }, dim: { th: 'บอกขนาด', en: 'Dimension' },
 };
 const ICON = {
+  match: '<svg viewBox="0 0 30 24"><rect x="4" y="3" width="15" height="7" rx="1.5" fill="#ffd54f" stroke="#7a5b00"/><path d="M19 6.5h4v6h-9v3" fill="none" stroke="#555" stroke-width="1.4"/><rect x="12.5" y="15" width="3" height="7" rx="1" fill="#8d6e63"/></svg>',
+  ldr: '<svg viewBox="0 0 30 24"><path d="M4 20L14 8H26" fill="none" stroke="#222" stroke-width="1.3"/><path d="M4 20l1.2-4.2 2.4 2z" fill="#222"/><text x="15" y="6.5" font-size="6.5" font-family="sans-serif" fill="#0a6ec2">4×Ø8</text></svg>',
+  proj: '<svg viewBox="0 0 30 24"><rect x="3" y="3" width="9" height="7" fill="none" stroke="#222"/><rect x="3" y="14" width="9" height="7" fill="none" stroke="#222"/><rect x="18" y="3" width="9" height="7" fill="none" stroke="#222"/><path d="M12 6H18M7.5 10V14M12 17.5H22L16 11" fill="none" stroke="#0aa5d8" stroke-width=".9" stroke-dasharray="2 1"/></svg>',
   line: '<svg viewBox="0 0 30 24"><path d="M4 20L13 8L26 8" fill="none" stroke="#222" stroke-width="2"/><circle cx="4" cy="20" r="2.2" fill="#ff8a00"/><text x="17" y="21" font-size="8" font-family="sans-serif" fill="#0a7cc2">40</text></svg>',
   ell: '<svg viewBox="0 0 30 24"><ellipse cx="15" cy="12" rx="12" ry="7" fill="none" stroke="#222" stroke-width="1.8" transform="rotate(-15 15 12)"/><path d="M3 12h24" stroke="#0a7cc2" stroke-width=".8" stroke-dasharray="3 1 1 1"/></svg>',
   fil: '<svg viewBox="0 0 30 24"><path d="M4 4V12A8 8 0 0 0 12 20H26" fill="none" stroke="#222" stroke-width="2"/><path d="M4 12V20H12" fill="none" stroke="#ff4d3d" stroke-width=".9" stroke-dasharray="2 1.5"/></svg>',
@@ -120,6 +123,9 @@ function buildTask(code, kind, off) {
     const AXV = { x: ['F', 'T'], y: ['T', 'L'], z: ['F', 'L'] };
     const seen = new Set();
     for (const d of p.dims) { const a = Math.min(d[2], d[3]), b = Math.max(d[2], d[3]); const key = d[1] + a + ',' + b; if (seen.has(key)) continue; seen.add(key); T.req.push({ k: 'lin', ax: d[1], a, b, v: d[0], views: AXV[d[1]], txt: fmt(b - a) }); }
+    const MAP3 = { F: q => [q[0], q[2]], T: q => [q[0], q[1]], L: q => [-q[1], q[2]] };
+    for (const a of p.angs || []) { const q = MAP3[a.v](a.o), o = T.tf[a.v]; T.req.push({ k: 'ang', v: a.v, o: [Math.round((q[0] + o[0]) * 1000) / 1000, Math.round((q[1] + o[1]) * 1000) / 1000], val: a.val, txt: fmt(a.val) + '°' }); }
+    for (const n of p.nts || []) { const q = MAP3[n.v](n.p), o = T.tf[n.v]; T.req.push({ k: 'note', v: n.v, p: [q[0] + o[0], q[1] + o[1]], txt: n.txt }); }
     for (const r of p.rad) T.req.push({ k: r.t === 'R' ? 'R' : 'D', r: r.r, v: r.v, txt: (r.t === 'R' ? 'R' : 'Ø') + fmt(r.t === 'R' ? r.r : 2 * r.r) + (r.n > 1 ? ' (' + r.n + ' ตำแหน่ง)' : '') });
   } else {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const s of p.iso) { x0 = Math.min(x0, s[0], s[2]); x1 = Math.max(x1, s[0], s[2]); y0 = Math.min(y0, s[1], s[3]); y1 = Math.max(y1, s[1], s[3]); }
@@ -137,7 +143,7 @@ function buildTask(code, kind, off) {
 function shiftTask(T, d) {
   const sh = q => { q[0] += d[0]; q[1] += d[1]; };
   for (const l of T.lines) { l.a = [l.a[0] + d[0], l.a[1] + d[1]]; l.b = [l.b[0] + d[0], l.b[1] + d[1]]; } for (const a of T.arcs) a.c = [a.c[0] + d[0], a.c[1] + d[1]]; for (const e of T.ells || []) e.c = [e.c[0] + d[0], e.c[1] + d[1]];
-  for (const k in T.views) { const b = T.views[k].box; T.views[k].box = [b[0] + d[0], b[1] + d[1], b[2] + d[0], b[3] + d[1]]; } for (const k in T.tf) T.tf[k] = [T.tf[k][0] + d[0], T.tf[k][1] + d[1]]; if (T.asm) shiftAsm(T.asm, d); for (const st of T.starts) st.p = [st.p[0] + d[0], st.p[1] + d[1]];
+  for (const k in T.views) { const b = T.views[k].box; T.views[k].box = [b[0] + d[0], b[1] + d[1], b[2] + d[0], b[3] + d[1]]; } for (const k in T.tf) T.tf[k] = [T.tf[k][0] + d[0], T.tf[k][1] + d[1]]; if (T.asm) shiftAsm(T.asm, d); for (const st of T.starts) st.p = [st.p[0] + d[0], st.p[1] + d[1]]; for (const q of T.req || []) { if (q.o) q.o = [q.o[0] + d[0], q.o[1] + d[1]]; if (q.p) q.p = [q.p[0] + d[0], q.p[1] + d[1]]; }
 }
 /* layout box (views + room for dimensions) and whether it fits in the frame */
 const FRAME = { x0: 10, y0: 10, x1: 287, y1: 200 }, TBLK = { x0: 177, y0: 10, x1: 287, y1: 52 };
@@ -154,7 +160,7 @@ function moveOrigin(d, quiet) {
   const why = fitsFrame(layoutBox(TK, d)); if (why.length) { info('วางตรงนี้ไม่ได้ รูปจะออกนอกกรอบ', why.join(' · ') + ' (คิดเผื่อที่บอกขนาดรอบรูปแล้ว)'); return false; }
   const mv = q => q && [q[0] + d[0], q[1] + d[1]];
   for (const x of S.texts || []) { const b = textBox(x); if (!(b[0] >= TBLK.x0 - .5 && b[3] <= TBLK.y1 + 1)) x.p = mv(x.p); }
-  for (const l of S.lines) { l.a = mv(l.a); l.b = mv(l.b); } for (const a of S.arcs) a.c = mv(a.c); for (const e of S.ells || []) e.c = mv(e.c); for (const m of S.marks) m.p = mv(m.p); for (const x of S.dims) { if (x.p1) { x.p1 = mv(x.p1); x.p2 = mv(x.p2); } if (x.c) x.c = mv(x.c); } for (const b of S.bal || []) { b.p = mv(b.p); b.bc = mv(b.bc); b.tp = mv(b.tp); } for (const h of S.hatch || []) h.tp = mv(h.tp);
+  for (const l of S.lines) { l.a = mv(l.a); l.b = mv(l.b); } for (const a of S.arcs) a.c = mv(a.c); for (const e of S.ells || []) e.c = mv(e.c); for (const m of S.marks) m.p = mv(m.p); for (const x of S.dims) { if (x.p1) { x.p1 = mv(x.p1); x.p2 = mv(x.p2); } if (x.c) x.c = mv(x.c); if (x.q) { x.p = mv(x.p); x.q = mv(x.q); } } for (const b of S.bal || []) { b.p = mv(b.p); b.bc = mv(b.bc); b.tp = mv(b.tp); } for (const h of S.hatch || []) h.tp = mv(h.tp);
   S.off = [(S.off ? S.off[0] : 0) + d[0], (S.off ? S.off[1] : 0) + d[1]]; shiftTask(TK, d);
   if (S.tsq.att) S.tsq.y += d[1]; S.sq.x += d[0];
   if (U.lastEnd) U.lastEnd = mv(U.lastEnd);
@@ -171,7 +177,7 @@ let S = null; // saved
 const U = { view: null, start: null, dir: 1, len: '', back: '', comp: null, scaleRef: null, scaleDir: 0, protRef: null, connA: null, dimKind: 'A', dimPts: [], dimArc: null, dimSide: 1, hover: null, sel: null, side: 'ref', toasts: [], toolVis: 'show' };
 function newSession(o) {
   S = { v: 1, code: o.code, kind: o.kind, mode: o.mode, hand: o.hand || 'R', limit: o.limit || 0, used: 0, t0: Date.now(), pencil: null, lt: null, tool: null, shield: false, scale: '1:1',
-    tsq: { att: null, y: 150 }, sq: { x: 120, o45: 0, o30: 1 }, paper: o.paper || LS.get('dt-paper', 'A4L'), lines: [], arcs: [], ells: [], marks: [], dims: [], texts: [], hatch: [], bal: [], plist: [], libs: [], err: { tool: 0, tech: 0, line: 0, acc: 0, dim: 0, asm: 0 }, log: [], once: {}, n: 0, order: [], finished: null };
+    tsq: { att: null, y: 150, free: true, dx: 0 }, sq: { x: 120, o45: 0, o30: 1 }, paper: o.paper || LS.get('dt-paper', 'A4L'), lines: [], arcs: [], ells: [], marks: [], dims: [], texts: [], guides: [], hatch: [], bal: [], plist: [], libs: [], err: { tool: 0, tech: 0, line: 0, acc: 0, dim: 0, asm: 0 }, log: [], once: {}, n: 0, order: [], finished: null };
   TK = buildTask(S.code, S.kind, S.off);
   Object.assign(U, { start: null, comp: null, scaleRef: null, protRef: null, connA: null, dimPts: [], dimArc: null, len: '', back: '', dimKind: 'A', dimBase: null, moveS: false, lastEnd: null, pickStart: false, noAuto: false, balP: null, libP: null });
   if (o.demo) S.demo = true;
@@ -264,7 +270,7 @@ function sqGeom() { // set square sitting on the T-square
   return { s, a, b, ra, foot, top, poly: [ra, foot, top], edges: [{ k: 'sqV', a: ra, b: top, u: [0, 1], L: b }, { k: 'sqH', a: foot, b: top, u: hu, L: dist(foot, top) }] };
 }
 const tsqHoriz = () => S.tsq.att === 'L' || S.tsq.att === 'R';
-function tsqGeom() { if (!tsqHoriz()) return null; const B = CFG.board, y = S.tsq.y; const left = S.tsq.att === 'L'; const x0 = left ? B.x0 : B.x0 + 4, x1 = left ? B.x1 - 4 : B.x1; return { x0, x1, y, edge: { k: 'tsq', a: [x0, y], b: [x1, y], u: [1, 0], L: x1 - x0 } }; }
+function tsqGeom() { if (!tsqHoriz()) return null; const B = CFG.board, y = S.tsq.y; const left = S.tsq.att === 'L'; const dx = S.tsq.dx || 0; const x0 = left ? B.x0 + dx : B.x0 + 4 - dx, x1 = left ? B.x1 - 4 + dx : B.x1 - dx; return { x0, x1, y, edge: { k: 'tsq', a: [x0, y], b: [x1, y], u: [1, 0], L: x1 - x0 } }; }
 function activeEdges() { if (!S) return []; if (S.tool === 'tsq') { const g = tsqGeom(); return g ? [g.edge] : []; } const q = sqGeom(); return q ? q.edges : []; }
 function onEdge(p, edges = activeEdges()) { for (const e of edges) { const t = dot(sub(p, e.a), e.u); const perp = Math.abs(crs(e.u, sub(p, e.a))); if (perp < 0.06 && t > -0.06 && t < e.L + 0.06) return { e, t }; } return null; }
 function edgeNear(p, r) { for (const e of activeEdges()) { const t = dot(sub(p, e.a), e.u); const perp = Math.abs(crs(e.u, sub(p, e.a))); if (perp < r && t > 0 && t < e.L) return { e, t, q: add(e.a, mul(e.u, Math.round(t * 2) / 2)) }; } return null; }
@@ -347,10 +353,14 @@ function dimWorld(d) { // linear student dim -> {ax, a, b, view}
   else { ax = k === 'T' ? 'y' : 'z'; v1 = d.p1[1] - o[1]; v2 = d.p2[1] - o[1]; }
   return { ax, a: Math.min(v1, v2), b: Math.max(v1, v2), view: k };
 }
+function noteKey(t) { return String(t || '').replace(/\s+/g, '').replace(/[xX*]/g, '×').replace(/⌀/g, 'Ø').replace(/องศา/g, '°').toLowerCase(); }
 function dimStatus() {
   const D = live(S.dims).filter(d => !d.err); const used = new Set();
   return TK.req.map(rq => {
     const m = D.find(d => { if (used.has(d)) return false; if (rq.k === 'lin') { if (d.kind !== 'H' && d.kind !== 'V') return false; const w = dimWorld(d); return w && w.ax === rq.ax && rq.views.includes(w.view) && Math.abs(w.a - rq.a) < 0.3 && Math.abs(w.b - rq.b) < 0.3; }
+      if (rq.k === 'ang') return d.kind === 'G' && dist(d.c, rq.o) < .6 && Math.abs(num(d.val) - rq.val) < .2;
+      if (rq.k === 'note') return d.kind === 'N' && noteKey(d.txt) === noteKey(rq.txt);
+      if (d.kind === 'N') { const m = new RegExp((rq.k === 'R' ? 'R' : '[Ø⌀]') + '\\s*([\\d.]+)').exec(d.txt || ''); return !!m && Math.abs(+m[1] - (rq.k === 'R' ? rq.r : 2 * rq.r)) < .05; }
       return (d.kind === 'D' || d.kind === 'R') && Math.abs(d.r - rq.r) < 0.15; });
     if (m) used.add(m); return { rq, ok: !!m };
   });
@@ -379,7 +389,17 @@ function geomMsg(r, type) {
   if (S.kind === 'iso' && type === 'hid') return { cat: 'line', title: 'ภาพไอโซเมตริกไม่เขียนเส้นประ', msg: 'ภาพ 3 มิติแสดงเฉพาะขอบที่มองเห็น ขอบที่ถูกบังไม่ต้องเขียน' };
   return { cat: 'acc', title: 'ตำแหน่งหรือขนาดไม่ตรงแบบ (Wrong size/position)', msg: 'เส้นนี้ไม่อยู่บนขอบใดของชิ้นงาน ตรวจตัวเลขที่พิมพ์ จุดเริ่ม และระยะห่างระหว่างภาพ แล้วลบเส้นนี้' };
 }
-function bump() { S.n++; save(); renderAll(); checkDone(); }
+const LAYDEF = [['cons', 'เส้นร่าง (Construction)', '#7d93b0'], ['vis', 'เส้นเต็มหนา (Visible)', '#111111'], ['hid', 'เส้นประ (Hidden)', '#d97a00'], ['cen', 'เส้นศูนย์กลาง (Center)', '#d32f2f'], ['thin', 'เส้นเต็มบาง (Thin)', '#2e7d32'], ['dim', 'บอกขนาด/เส้นชี้ (Dim)', '#1565c0'], ['txt', 'ตัวหนังสือ (Text)', '#6a1b9a']];
+function ensureLayers() { if (!S.layers) S.layers = LAYDEF.map(([id, name, color]) => ({ id, name, color, on: true, lock: false })); if (!S.curLayer) S.curLayer = 'auto'; }
+function autoLayer(o) { if (o.kind) return 'dim'; if (o.txt != null && o.h) return 'txt'; return o.t || 'cons'; }
+function layOf(o) { ensureLayers(); const id = o.layer || autoLayer(o); return S.layers.find(l => l.id === id) || S.layers[0]; }
+const layOn = o => layOf(o).on !== false, layEd = o => { const L = layOf(o); return L.on !== false && !L.lock; };
+const liveV = a => live(a).filter(layOn), liveE = a => live(a).filter(layEd);
+function tagLayers() { ensureLayers(); for (const a of [S.lines, S.arcs, S.ells || [], S.dims, S.texts || []]) for (const o of a) if (!o.layer) o.layer = S.curLayer === 'auto' ? autoLayer(o) : S.curLayer; }
+const colMode = () => !!U.colors;
+function colorize(str, o) { if (!colMode() || o.err) return str; const c = layOf(o).color; return str.replace(/class="dim/g, `style="stroke:${c}" class="dim`).replace(/class="ah/g, `style="fill:${c};stroke:${c}" class="ah`).replace(/class="dtx/g, `style="fill:${c}" class="dtx`); }
+const sty = o => colMode() && !o.err ? ` style="stroke:${layOf(o).color}"` : '';
+function bump() { tagLayers(); S.n++; save(); renderAll(); renderLayers(); checkDone(); }
 function checkDone() {
   if (!S || S.finished || S.demo || U.noAuto) return; clearTimeout(U.doneT);
   const cv = coverage(); if (cv.frac < 0.999) { U.linesDoneSaid = false; return; }
@@ -425,6 +445,7 @@ function drawAlongEdge() {
   if (sgn !== okDir) warn('tech', 'ทิศทางการลากเส้นไม่ถูกวิธี', (S.mode === 'tut' ? '(โหมดฝึกไม่หักคะแนน) ' : '') + (horiz ? (S.hand === 'R' ? 'ผู้ถนัดขวาลากเส้นนอนจากซ้ายไปขวา (→) ดินสอเอียงไปทางทิศที่ลาก และหมุนดินสอเล็กน้อยให้เส้นสม่ำเสมอ' : 'ผู้ถนัดซ้ายลากเส้นนอนจากขวาไปซ้าย (←)') : e.k === 'sqV' ? 'เส้นตั้งลากจากล่างขึ้นบน (↑) โดยวางฉากบนไม้ที ให้ขอบตั้งฉากอยู่ด้านที่ถนัด' : 'เส้นเอียงลากจากล่างขึ้นบน ออกจากไม้ที (↗ หรือ ↖)'), { free: S.mode === 'tut' });
   // vertical edge side rule
   if (e.k === 'sqV') { const q = sqGeom(); const want = S.hand === 'R' ? 1 : -1; if (q.s !== want) warn('tech', 'หันฉากผิดด้าน', S.hand === 'R' ? 'ผู้ถนัดขวาให้ขอบตั้งฉากอยู่ทางซ้ายของฉาก (ตัวฉากอยู่ทางขวาของเส้น) มือซ้ายกดฉากและไม้ทีไว้ มือขวาลากดินสอขึ้น' : 'ผู้ถนัดซ้ายให้ขอบตั้งฉากอยู่ทางขวาของฉาก'); }
+  if ((S.tsq.dx || 0) > 0) warn('tech', 'หัวไม้ทีไม่แนบขอบโต๊ะ', 'ก่อนลากเส้นนอนต้องกดหัวไม้ทีให้แนบขอบใช้งานของโต๊ะเสมอ มิฉะนั้นเส้นนอนแต่ละเส้นจะไม่ขนานกัน (กด ⇤ แนบหัวไม้ที)', { once: 'tsqdx' + Math.round(S.tsq.dx), free: S.mode === 'tut' });
   const how = e.k === 'tsq' ? 'tsq' : S.tool;
   addLine(a, b, how); U.lastEnd = b; U.start = null; renderAll();
 }
@@ -441,7 +462,7 @@ function addPiece(a, b, src) {
   if (src.lib) l.lib = src.lib; S.lines.push(l); S.order.push(l.id); return l;
 }
 function softErr() { return { cat: 'acc', soft: true, title: 'ส่วนนี้ถูกชิ้นส่วนอื่นบังหรือยาวเกินแบบ', msg: 'ชิ้นส่วนสำเร็จรูปวางทั้งชิ้น ส่วนที่ถูกชิ้นอื่นบัง (เช่น ก้านโบลต์ที่อยู่หลังนัต) ต้องตัดออกด้วย ✂ ตัดเส้นเกิน (Trim) ไม่หักคะแนน แต่ต้องตัดก่อนส่งงาน' }; }
-function pickObj(p, r) { let best = null, bd = r; for (const l of live(S.lines).reverse()) { const d = segPt(p, l.a, l.b); if (d < bd) { bd = d; best = l; } } for (const a of live(S.arcs).reverse()) { const d = Math.abs(dist(p, a.c) - a.r); const ang = nang(Math.atan2(p[1] - a.c[1], p[0] - a.c[0]) / D2R); const inA = a.a1 - a.a0 >= 359.5 || [ang, ang + 360].some(x => x >= a.a0 - 2 && x <= a.a1 + 2); if (inA && d < bd) { bd = d; best = a; } } for (const e of live(S.ells || [])) { const d = ellDist(e, p); if (d < bd) { bd = d; best = e; } } return best; }
+function pickObj(p, r) { let best = null, bd = r; for (const l of liveE(S.lines).reverse()) { const d = segPt(p, l.a, l.b); if (d < bd) { bd = d; best = l; } } for (const a of liveE(S.arcs).reverse()) { const d = Math.abs(dist(p, a.c) - a.r); const ang = nang(Math.atan2(p[1] - a.c[1], p[0] - a.c[0]) / D2R); const inA = a.a1 - a.a0 >= 359.5 || [ang, ang + 360].some(x => x >= a.a0 - 2 && x <= a.a1 + 2); if (inA && d < bd) { bd = d; best = a; } } for (const e of liveE(S.ells || [])) { const d = ellDist(e, p); if (d < bd) { bd = d; best = e; } } return best; }
 function selObj() { const o = U.sel && [...S.lines, ...S.arcs, ...(S.ells || [])].find(x => x.id === U.sel); return o && !o.del ? o : null; }
 function changeType(o, t) {
   if (o.t === t) { info('เส้นนี้เป็น' + LT[t].th + 'อยู่แล้ว', ''); return; }
@@ -520,8 +541,8 @@ function trimEll(e, p) { const tp = ellParam(e, p); let cuts = ellCuts(e).filter
 function makeEllPiece(src, a, b) { const e = { ...src, id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t0: nang(a), t1: nang(a) + (b - a), at: S.n, err: null, del: false, trim: 1 };
   if (src.err && src.err.cat === 'line') e.err = src.err; else if (src.t !== 'cons') e.err = checkEll(e, src.t); S.ells.push(e); S.order.push(e.id); return e; }
 function trimAt(p, r) {
-  { let be = null, bde = r; for (const e of live(S.ells || [])) { const d = ellDist(e, p); if (d < bde) { bde = d; be = e; } } let bl = r; for (const l of live(S.lines)) bl = Math.min(bl, segPt(p, l.a, l.b)); if (be && bde <= bl) { trimEll(be, p); return; } }
-  let best = null, bd = r; for (const l of live(S.lines).reverse()) { const d = segPt(p, l.a, l.b) - (l.err ? .6 : 0); if (d < bd) { bd = d; best = l; } }
+  { let be = null, bde = r; for (const e of liveE(S.ells || [])) { const d = ellDist(e, p); if (d < bde) { bde = d; be = e; } } let bl = r; for (const l of live(S.lines)) bl = Math.min(bl, segPt(p, l.a, l.b)); if (be && bde <= bl) { trimEll(be, p); return; } }
+  let best = null, bd = r; for (const l of liveE(S.lines).reverse()) { const d = segPt(p, l.a, l.b) - (l.err ? .6 : 0); if (d < bd) { bd = d; best = l; } }
   if (!best) { info('แตะบนส่วนของเส้นที่ต้องการตัดออก', 'Trim ใช้กับเส้นตรง ตัดช่วงที่อยู่ระหว่างจุดตัดกับเส้นอื่น'); return; }
   const ts = cutParams(best); if (!ts.length) { info('เส้นนี้ไม่มีเส้นอื่นตัดผ่าน', 'ไม่มีจุดตัดให้ Trim ถ้าต้องการเอาออกทั้งเส้น ให้ใช้ "ลบทั้งเส้น"', 'trim'); return; }
   const d = sub(best.b, best.a); const t = Math.max(0, Math.min(1, dot(sub(p, best.a), d) / (dot(d, d) || 1)));
@@ -535,12 +556,12 @@ function trimAt(p, r) {
 function erase(p, r) {
   let best = null, bd = r;
   const test = (o, d) => { if (o.err) d -= 0.6; if (d < bd) { bd = d; best = o; } };
-  for (const l of live(S.lines).reverse()) test(l, segPt(p, l.a, l.b));
-  for (const a of live(S.arcs).reverse()) { const d = Math.abs(dist(p, a.c) - a.r); const ang = nang(Math.atan2(p[1] - a.c[1], p[0] - a.c[0]) / D2R); const inA = a.a1 - a.a0 >= 359.5 || [ang, ang + 360].some(x => x >= a.a0 - 2 && x <= a.a1 + 2); if (inA) test(a, d); }
-  for (const e of live(S.ells || [])) test(e, ellDist(e, p));
+  for (const l of liveE(S.lines).reverse()) test(l, segPt(p, l.a, l.b));
+  for (const a of liveE(S.arcs).reverse()) { const d = Math.abs(dist(p, a.c) - a.r); const ang = nang(Math.atan2(p[1] - a.c[1], p[0] - a.c[0]) / D2R); const inA = a.a1 - a.a0 >= 359.5 || [ang, ang + 360].some(x => x >= a.a0 - 2 && x <= a.a1 + 2); if (inA) test(a, d); }
+  for (const e of liveE(S.ells || [])) test(e, ellDist(e, p));
   for (const m of live(S.marks)) test(m, dist(p, m.p) * 0.8);
   for (const x of live(S.texts || [])) { const w = x.txt.length * x.h * .62, x0 = x.al === 'c' ? x.p[0] - w / 2 : x.p[0]; const dx = Math.max(x0 - p[0], 0, p[0] - x0 - w), dy = Math.max(x.p[1] - p[1], 0, p[1] - x.p[1] - x.h); test(x, Math.hypot(dx, dy) * .8); }
-  for (const d of live(S.dims)) test(d, dist(p, d.tp || d.p1) * 0.8);
+  for (const d of liveE(S.dims)) test(d, dist(p, d.tp || d.p1) * 0.8);
   for (const b of live(S.bal || [])) test(b, Math.min(Math.max(0, dist(p, b.bc) - b.r), segPt(p, b.p, balEdge(b))));
   if (!best && TK.asm) { const R = regAt(p); const h = R && live(S.hatch).find(x => x.reg === R.id); if (h) { h.del = true; bump(); return; } }
   if (!best) { info('ไม่พบเส้นที่จะลบ', 'แตะบนเส้น เครื่องหมาย หรือขนาดที่ต้องการลบ'); return; }
@@ -604,11 +625,11 @@ function renderDraw() {
   const cls = o => `ln t-${o.t} ${o.t === 'cons' ? '' : 'p-' + o.pen}${o.err ? (o.err.soft ? ' soft' : ' bad') : ''}`;
   if (TK.asm) { for (const h of live(S.hatch)) { const R = regOf(h.reg); if (!R) continue; s += `<path class="ln t-thin p-${h.pen}${h.err ? ' bad' : ''}" d="${hatchSegs(R.polys, h.ang, h.sp, h.pat).map(([a, b]) => `M${P(a)}L${P(b)}`).join('')}"/>`; if (h.err) w += warnMark(h.tp, h.id); }
     for (const b of live(S.bal)) { s += balSVG(b); if (b.err) w += warnMark(b.bc, b.id); } s += plSVG(); }
-  for (const l of live(S.lines)) { s += `<path class="${cls(l)}" d="M${P(l.a)}L${P(l.b)}"/>`; if (l.err) w += warnMark(add(l.a, mul(sub(l.b, l.a), .5)), l.id); }
-  for (const a of live(S.arcs)) { s += `<path class="${cls(a)}" d="${arcPath(a.c, a.r, a.a0, a.a1)}"/>`; if (a.err) w += warnMark(arcPt(a, a.a1 - a.a0 >= 359.5 ? 45 : (a.a0 + a.a1) / 2), a.id); }
-  for (const e of live(S.ells || [])) { const pd = ellPath(e); s += pd ? `<path class="${cls(e)}" d="${pd}" fill="none"/>` : `<ellipse class="${cls(e)}" cx="${f2(e.c[0])}" cy="${f2(-e.c[1])}" rx="${f2(e.rx)}" ry="${f2(e.ry)}" transform="rotate(${f2(-e.rot)} ${f2(e.c[0])} ${f2(-e.c[1])})"/>`; if (e.err) w += warnMark(ellPt(e, eFull(e) ? 45 : (eT0(e) + eT1(e)) / 2), e.id); }
-  for (const d of live(S.dims)) s += dimSVG(d);
-  for (const x of live(S.texts || [])) s += `<text class="ltr" x="${f2(x.p[0])}" y="${f2(-x.p[1])}" style="font-size:${f2(x.h * 1.42)}px" text-anchor="${x.al === 'c' ? 'middle' : 'start'}">${esc(x.txt)}</text>`;
+  for (const l of liveV(S.lines)) { s += `<path class="${cls(l)}"${sty(l)} d="M${P(l.a)}L${P(l.b)}"/>`; if (l.err) w += warnMark(add(l.a, mul(sub(l.b, l.a), .5)), l.id); }
+  for (const a of liveV(S.arcs)) { s += `<path class="${cls(a)}"${sty(a)} d="${arcPath(a.c, a.r, a.a0, a.a1)}"/>`; if (a.err) w += warnMark(arcPt(a, a.a1 - a.a0 >= 359.5 ? 45 : (a.a0 + a.a1) / 2), a.id); }
+  for (const e of liveV(S.ells || [])) { const pd = ellPath(e); s += pd ? `<path class="${cls(e)}"${sty(e)} d="${pd}" fill="none"/>` : `<ellipse class="${cls(e)}"${sty(e)} cx="${f2(e.c[0])}" cy="${f2(-e.c[1])}" rx="${f2(e.rx)}" ry="${f2(e.ry)}" transform="rotate(${f2(-e.rot)} ${f2(e.c[0])} ${f2(-e.c[1])})"/>`; if (e.err) w += warnMark(ellPt(e, eFull(e) ? 45 : (eT0(e) + eT1(e)) / 2), e.id); }
+  for (const d of liveV(S.dims)) s += colorize(dimSVG(d), d);
+  for (const x of liveV(S.texts || [])) s += `<text class="ltr"${colMode() ? ` style="fill:${layOf(x).color};font-size:${f2(x.h * 1.42)}px"` : ''} x="${f2(x.p[0])}" y="${f2(-x.p[1])}" style="font-size:${f2(x.h * 1.42)}px" text-anchor="${x.al === 'c' ? 'middle' : 'start'}">${esc(x.txt)}</text>`;
   for (const d of live(S.dims)) if (d.err) w += warnMark(d.tp, d.id);
   gDraw.innerHTML = s; gWarn.innerHTML = w;
 }
@@ -620,12 +641,20 @@ function dimGeom(d) {
   if (d.kind === 'H') { const y = d.side > 0 ? box[3] + d.off : box[1] - d.off; const x1 = Math.min(d.p1[0], d.p2[0]), x2 = Math.max(d.p1[0], d.p2[0]); const e = [[d.p1, [d.p1[0], y]], [d.p2, [d.p2[0], y]]]; return { e, a: [x1, y], b: [x2, y], tp: [(x1 + x2) / 2, y + 1.2], rot: 0 }; }
   const x = d.side > 0 ? box[2] + d.off : box[0] - d.off; const y1 = Math.min(d.p1[1], d.p2[1]), y2 = Math.max(d.p1[1], d.p2[1]); const e = [[d.p1, [x, d.p1[1]]], [d.p2, [x, d.p2[1]]]]; return { e, a: [x, y1], b: [x, y2], tp: [x - 1.2, (y1 + y2) / 2], rot: -90 };
 }
+function angGeom() { const G = U.dimG; if (!G || G.l.length < 2) return null; const [A, B] = G.l.map(x => ({ l: S.lines.find(o => o.id === x.id), p: x.p })); if (!A.l || !B.l) return null; const X = lineX(A.l.a, A.l.b, B.l.a, B.l.b); if (!X) return null;
+  const ray = q => { const u = nrm(sub(q.l.b, q.l.a)); return dot(sub(q.p, X), u) >= 0 ? u : mul(u, -1); }; const u1 = ray(A), u2 = ray(B); let a0 = nang(Math.atan2(u1[1], u1[0]) / D2R), a1 = nang(Math.atan2(u2[1], u2[0]) / D2R); let sw = a1 - a0; while (sw < 0) sw += 360; if (sw > 180) { [a0, a1] = [a1, a0]; sw = 360 - sw; }
+  return { c: [Math.round(X[0] * 1000) / 1000, Math.round(X[1] * 1000) / 1000], a0, a1: a0 + sw, val: sw }; }
 function dimSVG(d) {
+  if (d.kind === 'G' || d.kind === 'LA') { const bad = !!d.err; const R = d.kind === 'G' ? d.r : d.r + d.off; const m = (d.a0 + d.a1) / 2; let s = `<path class="dim${bad ? ' bad' : ''}" d="${arcPath(d.c, R, d.a0, d.a1)}"/>`; const tp0 = arcPt({ c: d.c, r: R }, d.a0), tp1 = arcPt({ c: d.c, r: R }, d.a1); const t0 = [-Math.sin(d.a0 * D2R), Math.cos(d.a0 * D2R)];
+    s += arrowHead(tp0, mul(t0, -1), bad) + arrowHead(tp1, [Math.sin(d.a1 * D2R), -Math.cos(d.a1 * D2R)], bad);
+    if (d.kind === 'LA') for (const a of [d.a0, d.a1]) { const q0 = arcPt(d, a), q1 = arcPt({ c: d.c, r: R + 2 }, a); s += `<path class="dim${bad ? ' bad' : ''}" d="M${P(arcPt({ c: d.c, r: d.r + 1 }, a))}L${P(q1)}"/>`; }
+    d.tp = arcPt({ c: d.c, r: R + 2.2 }, m); s += `<text class="dtx${bad ? ' bad' : ''}" x="${f2(d.tp[0])}" y="${f2(-d.tp[1] + 1.2)}" text-anchor="middle">${d.kind === 'LA' ? '⌒' : ''}${esc(d.val)}${d.kind === 'G' ? '°' : ''}</text>`; return s; }
+  if (d.kind === 'N') { const bad = !!d.err; const sh = d.q[0] >= d.p[0] ? 1 : -1; const end = add(d.q, [sh * 4, 0]); const u = nrm(sub(d.p, d.q)); let s = `<path class="dim${bad ? ' bad' : ''}" d="M${P(d.p)}L${P(d.q)}L${P(end)}"/>` + (d.dot ? `<circle cx="${f2(d.p[0])}" cy="${f2(-d.p[1])}" r=".6" class="ah${bad ? ' bad' : ''}"/>` : arrowHead(d.p, u, bad)); d.tp = add(end, [sh * .8, -.4]); s += `<text class="dtx${bad ? ' bad' : ''}" x="${f2(d.tp[0])}" y="${f2(-d.tp[1] - .6)}" text-anchor="${sh > 0 ? 'start' : 'end'}">${esc(d.txt)}</text>`; return s; }
   const bad = !!d.err; let s = '';
   if (d.kind === 'D' || d.kind === 'R') {
-    const u = [Math.cos(45 * D2R), Math.sin(45 * D2R)]; const tip = add(d.c, mul(u, d.r)); const knee = add(d.c, mul(u, d.r + 8)); const end = add(knee, [9, 0]);
+    const la = d.la || 45; const u = [Math.cos(la * D2R), Math.sin(la * D2R)]; const tip = add(d.c, mul(u, d.r)); const knee = add(d.c, mul(u, d.r + 8)); const end = add(knee, [u[0] >= 0 ? 9 : -9, 0]);
     s += `<path class="dim${bad ? ' bad' : ''}" d="M${P(d.kind === 'D' ? sub(d.c, mul(u, d.r)) : tip)}L${P(knee)}L${P(end)}"/>` + arrowHead(tip, mul(u, -1), bad) + (d.kind === 'D' ? arrowHead(sub(d.c, mul(u, d.r)), u, bad) : '');
-    d.tp = add(knee, [4.5, 1.2]); s += `<text class="dtx${bad ? ' bad' : ''}" x="${f2(d.tp[0])}" y="${f2(-d.tp[1])}" text-anchor="middle">${d.kind === 'D' ? 'Ø' : 'R'}${esc(d.val)}</text>`; return s;
+    d.tp = add(knee, [u[0] >= 0 ? 4.5 : -4.5, 1.2]); s += `<text class="dtx${bad ? ' bad' : ''}" x="${f2(d.tp[0])}" y="${f2(-d.tp[1])}" text-anchor="middle">${d.kind === 'D' ? 'Ø' : 'R'}${esc(d.val)}</text>`; return s;
   }
   const g = dimGeom(d); d.tp = g.tp;
   for (const [p, q] of g.e) { const u = nrm(sub(q, p)); s += `<path class="dim${bad ? ' bad' : ''}" d="M${P(add(p, mul(u, 1)))}L${P(add(q, mul(u, 2)))}"/>`; }
@@ -665,6 +694,9 @@ function renderOver() {
     s += `<circle cx="${f2(L.p[0])}" cy="${f2(-L.p[1])}" r="${f2(r * 1.6)}" fill="none" stroke="#ff8a00" stroke-width="${f2(r * .35)}"/><path class="prev" d="M${P(L.p)}L${P(q)}"/><text x="${f2(q[0] + 2)}" y="${f2(-q[1] - 2)}" font-size="${f2(Math.max(2.4, r * 2.2))}" fill="#0a7cc2">${fmt(Math.round(d * 10) / 10)} &lt;${fmt(a)}°</text>`; }
   if (S.tool === 'ell' && U.ell) { const G = ellGeom(U.ell); if (!G.why && G.t1 - G.t0 < 359.5) s += `<path class="prev" fill="none" d="${ellPath(G)}"/>`; else if (!G.why) s += `<ellipse class="prev" cx="${f2(G.c[0])}" cy="${f2(-G.c[1])}" rx="${f2(G.rx)}" ry="${f2(G.ry)}" fill="none" transform="rotate(${f2(-G.rot)} ${f2(G.c[0])} ${f2(-G.c[1])})"/>`; }
   if (S.tool === 'fil' && U.fil && U.fil.l1) { const l = S.lines.find(x => x.id === U.fil.l1.id); if (l) s += `<path d="M${P(l.a)}L${P(l.b)}" stroke="#ff8a00" stroke-width="${f2(r * .7)}" stroke-opacity=".6"/>`; }
+  if (S.tool === 'ldr' && U.ldr && U.ldr.p) { const L = U.ldr; s += `<circle cx="${f2(L.p[0])}" cy="${f2(-L.p[1])}" r="1" fill="#ff8a00"/>`; if (L.q) s += `<path class="prev" d="M${P(L.p)}L${P(L.q)}h${L.q[0] >= L.p[0] ? 4 : -4}"/>`; else if (U.hover) s += `<path class="prev" d="M${P(L.p)}L${P(U.hover)}"/>`; }
+  if (S.tool === 'match' && U.mSrc) { const o = [...S.lines, ...S.arcs].find(x => x.id === U.mSrc && !x.del); if (o) s += o.a ? `<path d="M${P(o.a)}L${P(o.b)}" stroke="#ffb300" stroke-width="${f2(r * .8)}" stroke-opacity=".55"/>` : `<path d="${arcPath(o.c, o.r, o.a0, o.a1)}" fill="none" stroke="#ffb300" stroke-width="${f2(r * .8)}" stroke-opacity=".55"/>`; }
+  s = guidesSVG() + s;
   gOver.innerHTML = s;
 }
 function renderTools() {
@@ -675,7 +707,7 @@ function renderTools() {
     const y = g.y, wB = CFG.tsqW;
     s += `<g class="tsq"><rect class="ts-blade" x="${g.x0}" y="${f2(-y)}" width="${g.x1 - g.x0}" height="${wB}"/><rect class="ts-edge" x="${g.x0}" y="${f2(-y)}" width="${g.x1 - g.x0}" height="3.2"/>`;
     for (let x = Math.ceil(g.x0 / 10) * 10; x < g.x1 - 2; x += 10) s += `<path d="M${x} ${f2(-y + 3.2)}v2" stroke="#6b5313" stroke-width=".25"/>`;
-    const hx = S.tsq.att === 'L' ? B.x0 - 14 : B.x1; s += `<rect class="ts-head" x="${hx}" y="${f2(-y - 30)}" width="14" height="${wB + 52}" rx="2"/><text class="ts-lab" x="${(g.x0 + g.x1) / 2}" y="${f2(-y + 10)}" text-anchor="middle">ไม้ที (T-square)</text></g>`;
+    const hx = S.tsq.att === 'L' ? B.x0 - 14 + (S.tsq.dx || 0) : B.x1 - (S.tsq.dx || 0); s += `<rect class="ts-head" x="${hx}" y="${f2(-y - 30)}" width="14" height="${wB + 52}" rx="2"/><text class="ts-lab" x="${(g.x0 + g.x1) / 2}" y="${f2(-y + 10)}" text-anchor="middle">ไม้ที (T-square)</text></g>`;
     if (S.tool === 'tsq') s += `<path class="act" d="M${g.x0} ${f2(-y)}H${g.x1}"/>`;
   }
   const q = sqGeom();
@@ -740,7 +772,7 @@ function coachCompute() {
       if (ci >= 0) { const c = TK.asm.comps[ci]; const n = rowOf(ci) || String(ci + 1); const bp = (TK.asm.bal.find(b => b.n === String(ci + 1)) || {}).p || c.bb.slice(0, 2); const a = ((TK.asm.bal.find(b => b.n === String(ci + 1)) || {}).ang || 45) * D2R; const q = [r05(bp[0] + Math.cos(a) * 16), r05(bp[1] + Math.sin(a) * 16)];
         return { title: `บอลลูนหมายเลข ${n}: ${c.name}`, steps: [{ t: 'เลือก "บอลลูน" (Balloon)', d: S.tool === 'bal' }, { t: `ตั้งหมายเลข ${n} (ตรงกับลำดับในตารางรายการชิ้นส่วน)`, d: S.tool === 'bal' && String(U.balN) === n }, { t: 'แตะภายในเนื้อชิ้นส่วน (วงสีส้ม) เป็นปลายเส้นชี้', d: !!U.balP }, { t: 'แตะตำแหน่งวงกลม (วงสีม่วง) นอกภาพ', d: false }], why: 'ISO 6433: บอลลูนวงกลม Ø8–12 mm เส้นชี้บางมีจุดดำในเนื้อชิ้นส่วน เรียงบอลลูนเป็นแนวเดียวกัน ไม่ทับภาพ', ghost: { p: bp, q } }; }
     }
-    if (S.kind === 'ortho') { const ds = dimStatus(); const miss = ds.filter(x => !x.ok); if (miss.length) { const m = miss[0].rq; return { title: 'บอกขนาด (Dimensioning)', steps: [{ t: 'เลือกดินสอ 2H', d: S.pencil === '2H' }, { t: 'เลือกเครื่องมือ "บอกขนาด"', d: S.tool === 'dim' }, { t: m.k === 'lin' ? `บอกขนาด ${m.txt} mm ตามแนว${{ x: 'ยาว (x)', y: 'ลึก (y)', z: 'สูง (z)' }[m.ax]} ในภาพ${{ F: 'ด้านหน้า', T: 'ด้านบน', L: 'ด้านซ้าย' }[m.v]}` : `บอกขนาด ${m.txt} ที่วงกลม/ส่วนโค้ง`, d: false, now: true }], why: `ยังขาดขนาดอีก ${miss.length} ค่า เส้นบอกขนาดเส้นแรกห่างขอบรูป 10 mm เส้นถัดไปห่างกัน 7 mm ตัวเลขอยู่เหนือเส้นบอกขนาด` }; } }
+    if (S.kind === 'ortho') { const ds = dimStatus(); const miss = ds.filter(x => !x.ok); if (miss.length) { const m = miss[0].rq; return { title: 'บอกขนาด (Dimensioning)', steps: [{ t: 'เลือกดินสอ 2H', d: S.pencil === '2H' }, { t: 'เลือกเครื่องมือ "บอกขนาด"', d: S.tool === 'dim' }, { t: m.k === 'ang' ? `บอกขนาดมุม ${m.txt} ที่จุดยอดมุมในภาพ${{ F: 'ด้านหน้า', T: 'ด้านบน', L: 'ด้านซ้าย' }[m.v]} (โหมด ∠ มุม: แตะเส้นที่ 1 และเส้นที่ 2 ใกล้มุม)` : m.k === 'note' ? `เขียนเส้นชี้บอกรายละเอียด (Leader) ข้อความ "${m.txt}" ในภาพ${{ F: 'ด้านหน้า', T: 'ด้านบน', L: 'ด้านซ้าย' }[m.v]} (ปุ่ม "เส้นชี้")` : m.k === 'lin' ? `บอกขนาด ${m.txt} mm ตามแนว${{ x: 'ยาว (x)', y: 'ลึก (y)', z: 'สูง (z)' }[m.ax]} ในภาพ${{ F: 'ด้านหน้า', T: 'ด้านบน', L: 'ด้านซ้าย' }[m.v]}` : `บอกขนาด ${m.txt} ที่วงกลม/ส่วนโค้ง`, d: false, now: true }], why: `ยังขาดขนาดอีก ${miss.length} ค่า เส้นบอกขนาดเส้นแรกห่างขอบรูป 10 mm เส้นถัดไปห่างกัน 7 mm ตัวเลขอยู่เหนือเส้นบอกขนาด` }; } }
     { const L = letterStatus(); if (L.missing.length) return { title: 'ตัวอักษร (Lettering)', steps: [{ t: 'กดปุ่ม "พิมพ์ตัวหนังสือ"', d: S.tool === 'text' }, ...L.missing.map((m, i) => ({ t: 'เขียน' + m, d: false, now: i === 0 }))], why: 'ชื่อภาพวางใต้ภาพแต่ละภาพ สูง 3.5–5 mm ไม่ทับเส้น · ตารางรายการต้องกรอกชื่อผู้เขียนและวันที่ (ใช้ปุ่มในแถบด้านล่าง)' }; }
     return { title: 'ครบถ้วนแล้ว 🎉', steps: [{ t: 'กดปุ่ม "ส่งงาน/ประเมิน" ด้านบน', d: false, now: true }], why: 'งานครบทุกเส้นแล้ว ระบบจะประเมินตามเกณฑ์ 6 ด้าน' };
   }
@@ -851,7 +883,7 @@ function buildToolbar() {
   h += '</div><h4>ชนิดเส้น<span class="en">Line type</span></h4><div class="g one">';
   for (const t of ['cons', 'vis', 'hid', 'cen', 'thin']) h += `<button class="lt" data-lt="${t}" aria-pressed="false">${LTICON(t)}<span>${LT[t].th}</span></button>`;
   h += '</div><h4>เครื่องมือ<span class="en">Instruments</span></h4><div class="g">';
-  for (const t of ['tsq', 'sq45', 'sq30', 'comp', 'ell', 'scale', 'prot', 'conn', 'line', 'fil', 'dim', 'text', 'sel', 'hatch', 'lib', 'bal', 'erase', 'shield']) h += `<button data-tool="${t}" aria-pressed="false" title="${TOOLS[t].th} (${TOOLS[t].en})">${ICON[t]}<span>${TOOLS[t].th}</span></button>`;
+  for (const t of ['tsq', 'sq45', 'sq30', 'comp', 'ell', 'scale', 'prot', 'conn', 'line', 'fil', 'proj', 'dim', 'ldr', 'text', 'sel', 'match', 'hatch', 'lib', 'bal', 'erase', 'shield']) h += `<button data-tool="${t}" aria-pressed="false" title="${TOOLS[t].th} (${TOOLS[t].en})">${ICON[t]}<span>${TOOLS[t].th}</span></button>`;
   h += '</div><p class="hand" id="dtHand"></p>';
   tb.innerHTML = h;
   tb.onclick = e => {
@@ -869,6 +901,7 @@ function selectTool(t) {
   if ((t === 'sq45' || t === 'sq30') && !tsqHoriz() && easy()) ensureTsq();
   if ((t === 'sq45' || t === 'sq30') && !tsqHoriz()) { warn('tech', 'วางไม้ทีก่อนใช้ฉาก', 'ฉากต้องวางนั่งบนขอบบนของไม้ทีเสมอ จึงจะได้เส้นตั้งและมุมที่เที่ยงตรง เลือกไม้ทีแล้ววางหัวไม้ทีชิดขอบซ้ายของโต๊ะก่อน', { once: 'sqNoT' }); S.tool = 'tsq'; return; }
   if (t === 'line' && !U.ln) U.ln = { p: null, first: null, segs: [], ortho: true, ang: 0 }; if (t !== 'line' && U.ln) U.ln.p = null; if (t === 'ell' && !U.ell) U.ell = { mode: 'iso', plane: 'T', r: '', rx: '', ry: '', rot: '0' }; if (t === 'fil') U.fil = U.fil || { mode: 'f', r: '5', d1: '5', d2: '5', l1: null }; if (t === 'fil') U.fil.l1 = null;
+  if (t !== 'match') U.mSrc = null; if (t === 'ldr') U.ldr = { p: null, q: null };
   S.tool = t; U.comp = t === 'comp' ? (U.comp || { r: '', a0: '0', a1: '360', full: true }) : U.comp; U.connA = null; U.dimPts = []; U.dimArc = null; U.dimBase = null; U.chainOff = null; U.dimAuto = null; if (t === 'dim' && S.kind === 'iso') U.dimKind = 'A'; U.scaleRef = t === 'scale' ? U.scaleRef : null; U.protRef = t === 'prot' ? U.protRef : null; U.balP = null; U.libP = null; if (t === 'lib' && !U.lib) U.lib = libDefaults('pin', 10); if (t === 'hatch' && !U.hat) U.hat = { pat: 'gen', ang: 45, sp: 3 }; if (t === 'bal') U.balN = nextBalN();
   if (t !== 'erase') S.shield = false;
   if (t === 'sq45' || t === 'sq30') { // place near the middle of the paper first time
@@ -897,6 +930,9 @@ const QUICK = [
   ['offset', 'Offset เส้นขนาน', '<svg viewBox="0 0 30 24"><path d="M3 8h24" stroke="#222" stroke-width="2.2"/><path d="M3 18h24" stroke="#0a7cc2" stroke-width="2.2" stroke-dasharray="3 1.5"/><path d="M15 9.5v7" stroke="#555"/><path d="M13 14l2 3 2-3" fill="none" stroke="#555"/></svg>'],
   ['rotate', 'Rotate หมุน', '<svg viewBox="0 0 30 24"><path d="M6 18h14" stroke="#222" stroke-width="2.2"/><path d="M6 18L16 6" stroke="#0a7cc2" stroke-width="2" stroke-dasharray="3 1.5"/><path d="M22 17a12 12 0 0 0-4-8" fill="none" stroke="#555" stroke-width="1.3"/><path d="M15.5 8.5l3-.5-.2 3" fill="none" stroke="#555" stroke-width="1.3"/><circle cx="6" cy="18" r="1.8" fill="#7b3fe4"/></svg>'],
   ['extend', 'Extend ยืด/หด', '<svg viewBox="0 0 30 24"><path d="M3 12h14" stroke="#222" stroke-width="2.4"/><path d="M17 12h8" stroke="#0a7cc2" stroke-width="2.2" stroke-dasharray="2 1.5"/><path d="M27 4v16" stroke="#555" stroke-width="1.4"/></svg>'],
+  ['proj', 'เส้นฉาย ตรวจตำแหน่ง', ICON.proj],
+  ['ldr', 'เส้นชี้ Leader', ICON.ldr],
+  ['match', 'แปรงสี Match', ICON.match],
   ['text', 'พิมพ์ตัวหนังสือ', ICON.text],
   ['hatch', 'ลายตัด', ICON.hatch],
   ['lib', 'ชิ้นส่วนสำเร็จรูป', ICON.lib],
@@ -918,6 +954,7 @@ function quick(q) {
   else if (q === 'd60') { ensureTsq(); S.tool = 'sq30'; S.sq.o30 = 2; U.edgePref = 'sqH'; }
   else if (q === 'arc') selectTool('comp');
   else if (q === 'line') { selectTool('line'); }
+  else if (q === 'proj' || q === 'ldr' || q === 'match') { selectTool(q); if (q === 'ldr') S.pencil = '2H'; }
   else if (q === 'ell') selectTool('ell');
   else if (q === 'fillet' || q === 'chamfer') { selectTool('fil'); U.fil.mode = q === 'fillet' ? 'f' : 'c'; U.fil.l1 = null; }
   else if (q === 'mark') selectTool('scale');
@@ -1063,6 +1100,11 @@ function renderCtx() {
     h = `<span class="lab">${F.mode === 'f' ? 'FILLET มุมมน' : 'CHAMFER ตัดมุม'}</span><span class="seg"><button class="b" data-fm="f" aria-pressed="${F.mode === 'f'}">Fillet</button><button class="b" data-fm="c" aria-pressed="${F.mode === 'c'}">Chamfer</button></span>${F.mode === 'f' ? `<label>รัศมี R <input id="dtFR" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(F.r)}"> mm</label>` : `<label>ระยะ 1 <input id="dtFD1" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(F.d1)}"></label><label>ระยะ 2 <input id="dtFD2" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(F.d2)}"> mm</label>`}<span class="hint" style="flex-basis:auto">${F.l1 ? '② แตะเส้นที่สอง (ฝั่งที่จะเก็บไว้)' : '① แตะเส้นแรก ตรงฝั่งที่จะเก็บไว้'}</span>${F.l1 ? '<button class="b" data-act="filcancel">ยกเลิก</button>' : ''}<span class="hint">ระบบตัดหรือยืดเส้นทั้งสองให้ชนส่วนโค้ง/เส้นตัดมุม แล้วตรวจกับแบบทันที · R = 0 คือต่อมุมให้ชนกันพอดี · ใช้ชนิดเส้นและดินสอของเส้นแรก</span>`;
   } else if (t === 'line') { const L = U.ln; const ha = lnHoverAng();
     h = `<span class="lab">คำสั่งเส้น (LINE)</span>${L.p ? `<span>จาก ${ptxt(L.p)}</span><label>ความยาว / @dx,dy / @L&lt;มุม <input id="dtLN" type="text" inputmode="text" autocomplete="off" spellcheck="false" style="width:9em" value="${esc(U.lnIn || '')}" placeholder="เช่น 40 หรือ 60/2"></label><button class="b go" data-act="lnok">↵ Enter</button><span class="seg">${(S.kind === 'iso' ? [0, 90, 180, 270, 30, 150, 210, 330] : [0, 90, 180, 270, 45, 135, 30, 60, 120, 150]).map(a => `<button class="b" data-lna="${a}" aria-pressed="${!U.lnMouse && L.ang === a}">${dirArrow(a)}</button>`).join('')}</span><span class="hint" style="flex-basis:auto">ทิศ: ${fmt(U.lnMouse ? ha : L.ang)}° ${U.lnMouse ? '(ตามเมาส์)' : ''}</span><button class="b" data-act="lnundo">↶ Undo (U)</button>${L.segs.length >= 2 ? '<button class="b" data-act="lnclose">⟲ Close (C)</button>' : ''}<button class="b" data-act="lnend">จบ</button>` : '<span class="hint" style="flex-basis:auto">👉 แตะจุดที่ 1 (ดูดเข้าจุด S ปลายเส้น จุดตัด หรือเครื่องหมาย)</span>'}<label><input type="checkbox" id="dtLO" ${L.ortho ? 'checked' : ''}> Ortho/Polar (ล็อกมุมมาตรฐาน)</label><span class="hint">ชี้เมาส์หรือกดลูกศรเพื่อเลือกทิศ แล้วพิมพ์ความยาวกด Enter เส้นต่อจากปลายเดิมไปเรื่อย ๆ · @30,20 = ไปขวา 30 ขึ้น 20 · @40&lt;30 = ยาว 40 มุม 30° · C = ปิดรูป · U = ย้อน · Enter ว่าง = จบ · ระบบเลือกไม้ที/ฉาก/ขอบตรงตามมุมให้ และลากในทิศที่ถูกวิธี</span>`;
+  } else if (t === 'match') { const o = U.mSrc && [...S.lines, ...S.arcs, ...(S.ells || [])].find(x => x.id === U.mSrc && !x.del);
+    h = `<span class="lab">🖌 แปรงสี (Match properties)</span><span class="hint" style="flex-basis:auto">${o ? `ต้นแบบ: ${LT[o.t].th} · ดินสอ ${o.pen || '-'} · เลเยอร์ ${esc(layOf(o).name.split(' (')[0])} 👉 แตะเส้นอื่นทีละเส้นเพื่อเปลี่ยนให้เหมือนต้นแบบ` : '① แตะเส้นต้นแบบ (เส้น ส่วนโค้ง หรือวงรี)'}</span>${o ? '<button class="b" data-act="mreset">เลือกต้นแบบใหม่</button>' : ''}<span class="hint">คัดลอกชนิดเส้น น้ำหนักดินสอ และเลเยอร์ เส้นที่เปลี่ยนแล้วระบบตรวจกับแบบใหม่ทันที</span>`;
+  } else if (t === 'ldr') { const L = U.ldr || (U.ldr = {});
+    h = `<span class="lab">เส้นชี้ (Leader)</span><span class="hint" style="flex-basis:auto">${!L.p ? '① แตะจุดที่หัวลูกศรชี้ (บนเส้นของชิ้นงาน)' : !L.q ? '② แตะตำแหน่งข้อความ (นอกภาพ เส้นชี้เอียง ไม่ขนานเส้นอื่น)' : '③ พิมพ์ข้อความ'}</span>${L.q ? `<label>ข้อความ <input id="dtLT" type="text" style="width:10em" value="${esc(U.ldrT || '')}" placeholder="เช่น 2× 5×45° หรือ 4×Ø8"></label><span class="seg">${['Ø', '×', '°', '2× ', 'R', '⌴', '⌵'].map(x => `<button class="b" data-lins="${x}">${x.trim()}</button>`).join('')}</span><button class="b go" data-act="ldrok">ใส่เส้นชี้ ✓</button>` : ''}${L.p ? '<button class="b" data-act="ldrcancel">ยกเลิก</button>' : ''}<label><input type="checkbox" id="dtLD" ${U.ldrDot ? 'checked' : ''}> ปลายเป็นจุด (ชี้ในพื้นผิว)</label><span class="hint">ใช้บอกลบมุม (เช่น 5×45°) จำนวนรู (4×Ø8) และหมายเหตุ · ดินสอ 2H · ตัวอักษรสูง 3.5 mm</span>`;
+  } else if (t === 'proj') { h = `<span class="lab">เส้นฉาย (Projection lines)</span><span class="hint" style="flex-basis:auto">👉 แตะจุดบนภาพใดก็ได้ ระบบลากเส้นฉายแนวนอน/แนวตั้งข้ามภาพ และส่งต่อระหว่างภาพบน-ภาพซ้ายผ่านเส้น 45° ให้ (ไม่คิดคะแนน ไม่พิมพ์)</span>${(S.guides || []).length ? `<button class="b" data-act="gundo">↶ เอาเส้นล่าสุดออก</button><button class="b" data-act="gclear">🧹 ล้างเส้นฉาย (${S.guides.length})</button>` : ''}<label><input type="checkbox" id="dtGH" ${U.guidesOff ? '' : 'checked'}> แสดงเส้นฉาย</label>`;
   } else if (t === 'scale') {
     const dirs = scaleDirs();
     h = `<span class="lab">บรรทัดสเกล (Scale)</span><label>สเกล <select id="dtScale">${['1:1', '1:2', '2:1', '1:5'].map(x => `<option ${S.scale === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>${U.scaleRef ? `<span>จาก ${ptxt(U.scaleRef)}</span>` : '<span class="hint" style="flex-basis:auto">แตะจุดอ้างอิงที่จะเริ่มวัด</span>'}<span class="seg">${dirs.map((d, i) => `<button class="b" data-sdir="${i}" aria-pressed="${U.scaleDir === i}">${d.l}</button>`).join('')}</span><label>ระยะ <input id="dtSD" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" step="0.5" min="0" value="${esc(U.scaleD || '')}"> mm</label><button class="b go" data-act="mark">ทำเครื่องหมาย ✓</button><span class="hint">ทำเครื่องหมายจุดด้วยดินสอเบา ๆ ตามระยะที่วัด แล้วใช้จุดนั้นเป็นจุดเริ่มหรือจุดปลายของเส้น</span>`;
@@ -1073,14 +1115,18 @@ function renderCtx() {
   else if (t === 'dim') {
     const k = U.dimKind; const need = k === 'H' || k === 'V' ? 2 : 1;
     const dm = U.dimMode || 'par';
-    h = `<span class="lab">บอกขนาด</span><span class="seg">${(S.kind === 'iso' ? [['A', 'แตะ 2 จุด (อัตโนมัติ)']] : [['A', 'แตะ 2 จุด (อัตโนมัติ)'], ['H', 'แนวนอน ↔'], ['V', 'แนวตั้ง ↕'], ['D', 'Ø/R วงกลม']]).map(([x, l]) => `<button class="b" data-dk="${x}" aria-pressed="${k === x}">${l}</button>`).join('')}</span>`;
-    if (k === 'A') {
+    h = `<span class="lab">บอกขนาด</span><span class="seg">${(S.kind === 'iso' ? [['A', 'แตะ 2 จุด (อัตโนมัติ)']] : [['A', 'แตะ 2 จุด (อัตโนมัติ)'], ['H', 'แนวนอน ↔'], ['V', 'แนวตั้ง ↕'], ['D', 'Ø/R วงกลม·โค้ง'], ['G', '∠ มุม'], ['LA', '⌒ ความยาวโค้ง']]).map(([x, l]) => `<button class="b" data-dk="${x}" aria-pressed="${k === x}">${l}</button>`).join('')}</span>`;
+    if (k === 'G') { const G = U.dimG || (U.dimG = { l: [] }); const gg = angGeom();
+      h += `<span class="hint" style="flex-basis:auto">${G.l.length < 2 ? (G.l.length ? '② แตะเส้นที่ 2 ใกล้มุม (ฝั่งที่จะวัด)' : '① แตะเส้นที่ 1 ใกล้มุม (ฝั่งที่จะวัด)') : `มุมระหว่างเส้น ${gg ? fmt(Math.round(gg.val * 10) / 10) + '°' : '-'}`}</span>${G.l.length === 2 ? `<label>รัศมีเส้นบอกมุม <input id="dtGR" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(U.dimGR || '12')}"> mm</label><label>ค่ามุม <input id="dtDV" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(U.dimVal || '')}">°</label><button class="b go" data-act="dimok">ใส่มุม ✓</button>` : ''}<button class="b" data-act="cancel">ยกเลิก</button><span class="hint">ISO 129-1: เส้นบอกมุมเป็นส่วนโค้งที่มีจุดศูนย์กลางที่จุดยอดมุม หัวลูกศรสองข้าง ตัวเลขมีหน่วยองศา (°)</span>`; }
+    else if (k === 'LA') { h += `<span class="hint" style="flex-basis:auto">${U.dimArc ? `ส่วนโค้ง R${fmt(U.dimArc.r)} ยาวจริง ${fmt(Math.round(U.dimArc.r * (U.dimArc.a1 - U.dimArc.a0) * D2R * 100) / 100)} mm` : 'แตะที่ส่วนโค้ง'}</span>${U.dimArc ? `<label>ห่าง <input id="dtDO" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(U.dimOff || '8')}"> mm</label><label>ความยาวโค้ง <input id="dtDV" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(U.dimVal || '')}"></label><button class="b go" data-act="dimok">ใส่ขนาด ✓</button>` : ''}<button class="b" data-act="cancel">ยกเลิก</button><span class="hint">สัญลักษณ์ ⌒ อยู่หน้าตัวเลข (ISO 129-1) ส่วนนี้ไม่คิดคะแนน ใช้ฝึก</span>`; }
+    else if (k === 'A') {
       if (U.dimPts.length < 2) h += `<span class="hint" style="flex-basis:auto">${U.dimPts.length ? '② แตะจุดที่ 2 (ปลายอีกข้างของขอบที่จะบอกขนาด)' : '① แตะจุดที่ 1 (มุมหรือจุดตัด)'}${S.kind === 'iso' ? ' · ภาพ 3 มิติ: ขอบต้องขนานแกน 30° หรือแนวตั้ง' : ''}</span>`;
       else { const A = U.dimAuto || {}; if (S.kind !== 'iso') h += `<span class="seg">${[['H', '↔'], ['V', '↕'], ['AL', '↗ ตามแนวเส้น']].map(([x, l]) => `<button class="b" data-dax="${x}" aria-pressed="${A.kind === x}">${l}</button>`).join('')}</span>`;
         h += `<button class="b" data-act="flip">สลับด้าน ⇄</button><label>ห่างขอบ <input id="dtDO" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(U.dimOff || '10')}"> mm</label>${easy() ? `<span class="hint" style="flex-basis:auto">วัดบนกระดาษได้ ${fmt(Math.round((A.kind === 'H' ? Math.abs(U.dimPts[1][0] - U.dimPts[0][0]) : A.kind === 'V' ? Math.abs(U.dimPts[1][1] - U.dimPts[0][1]) : dist(U.dimPts[0], U.dimPts[1])) * 10) / 10)} mm · ตรวจกับแบบแล้วพิมพ์</span>` : ''}<label>ตัวเลขขนาด <input id="dtDV" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(U.dimVal || '')}"></label><button class="b go" data-act="dimok">ใส่ขนาด ✓</button>`; }
       h += `<button class="b" data-act="cancel">ยกเลิก</button><button class="b" data-act="dimhelp">❓ วิธีบอกขนาด</button>`;
     } else {
     if (k !== 'D') h += `<span class="seg">${[['par', 'แบบขนาน (Parallel)'], ['chain', 'แบบต่อเนื่อง (Chain)'], ['one', 'ทีละค่า']].map(([x, l]) => `<button class="b" data-dm="${x}" aria-pressed="${dm === x}">${l}</button>`).join('')}</span><span class="seg">${(k === 'H' ? [[1, 'ด้านบน'], [-1, 'ด้านล่าง']] : [[-1, 'ด้านซ้าย'], [1, 'ด้านขวา']]).map(([s, l]) => `<button class="b" data-ds="${s}" aria-pressed="${U.dimSide === s}">${l}</button>`).join('')}</span>`;
+    if (k === 'D') h += `<span class="seg">${[['auto', 'อัตโนมัติ'], ['D', 'Ø เส้นผ่านศูนย์กลาง'], ['R', 'R รัศมี']].map(([x, l]) => `<button class="b" data-drd="${x}" aria-pressed="${(U.dimRD || 'auto') === x}">${l}</button>`).join('')}</span><span class="hint" style="flex-basis:auto">ทิศเส้นชี้:</span><span class="seg">${[45, 135, 225, 315, 30, 60].map(a => `<button class="b" data-dla="${a}" aria-pressed="${(U.dimLA || 45) === a}">${a}°</button>`).join('')}</span>`;
     const ready = k === 'D' ? !!U.dimArc : U.dimPts.length === 2;
     if (!ready) h += `<span class="hint" style="flex-basis:auto">${k === 'D' ? 'แตะที่เส้นรอบวงกลมหรือส่วนโค้ง' : dm === 'one' ? `แตะจุดที่ ${U.dimPts.length + 1} จาก 2 (มุมหรือจุดตัดของเส้น)` : !U.dimBase ? (dm === 'par' ? '① แตะจุดอ้างอิง (Datum) เช่น มุมล่างซ้ายของภาพ' : '① แตะจุดเริ่มของโซ่ขนาด') : (dm === 'par' ? '② แตะจุดที่จะวัดจากจุดอ้างอิง (เส้นบอกขนาดจะเรียงขนานห่างกัน 7 mm ให้เอง)' : '② แตะจุดถัดไปของโซ่ขนาด')}</span>${U.dimBase && dm !== 'one' ? '<button class="b" data-act="newbase">เปลี่ยนจุดอ้างอิง</button>' : ''}`;
     else {
@@ -1090,6 +1136,7 @@ function renderCtx() {
     h += `<button class="b" data-act="cancel">ยกเลิก</button><button class="b" data-act="dimhelp">❓ วิธีบอกขนาด</button>`; }
     h += `<span class="hint">ดินสอ 2H · เส้นบอกขนาดแรกห่างขอบรูป 10 mm เส้นถัดไปห่าง 7 mm · ตัวเลขคือขนาดจริงของชิ้นงาน (mm)</span>`;
   }
+  if (t === 'tsq' && S.tsq.att && !U.start) h += `<span class="seg"><button class="b" data-act="tsqfree" aria-pressed="${!!S.tsq.free}">${S.tsq.free ? '🔓 จับไม้ทีอิสระ' : '🔒 ไม้ทีดูดเข้าจุด'}</button>${S.tsq.dx ? '<button class="b" data-act="tsqhome">⇤ แนบหัวไม้ทีกับขอบโต๊ะ</button>' : ''}</span>`;
   if (!S.finished && !U.moveS && !U.start) h += startBtns();
   c.innerHTML = h;
   if (keepId) { const el = c.querySelector('#' + keepId); if (el) { el.focus(); try { if (selS != null) el.setSelectionRange(selS, selS); } catch (e) { } } }
@@ -1111,6 +1158,7 @@ function ctxEvents() {
     if (b.dataset.ee) { U.extE = b.dataset.ee; renderCtx(); renderOver(); return; }
     if (b.dataset.vlab) { autoLabel(b.dataset.vlab, b.dataset.lang); return; }
     if (b.dataset.hp) { U.hat.pat = b.dataset.hp; renderCtx(); return; }
+    if (b.dataset.lins) { U.ldrT = (U.ldrT || '') + b.dataset.lins; renderCtx(); setTimeout(() => { const i = ROOT.querySelector('#dtLT'); if (i) { i.focus(); i.selectionStart = i.selectionEnd = i.value.length; } }, 20); return; }
     if (b.dataset.cm) { U.comp.mode = b.dataset.cm; U.comp.pts = []; if (b.dataset.cm === 'cd' || b.dataset.cm === 'cr') { } renderAll(); return; }
     if (b.dataset.elm) { U.ell.mode = b.dataset.elm; renderCtx(); renderOver(); return; }
     if (b.dataset.epl) { U.ell.plane = b.dataset.epl; renderCtx(); renderOver(); return; }
@@ -1129,7 +1177,8 @@ function ctxEvents() {
     if (b.dataset.or != null) { if (S.tool === 'sq45') S.sq.o45 = +b.dataset.or; else S.sq.o30 = +b.dataset.or; U.start = null; save(); renderAll(); return; }
     if (b.dataset.dir) { U.dir = +b.dataset.dir; renderCtx(); renderOver(); return; }
     if (b.dataset.sdir != null) { U.scaleDir = +b.dataset.sdir; renderCtx(); renderTools(); return; }
-    if (b.dataset.dk) { U.dimKind = b.dataset.dk; U.dimBase = null; U.dimAuto = null; U.dimFlip = null; U.dimAx = null; U.dimPts = []; U.chainOff = null; U.dimArc = null; U.dimSide = b.dataset.dk === 'V' ? -1 : 1; renderCtx(); renderOver(); return; }
+    if (b.dataset.drd) { U.dimRD = b.dataset.drd; renderCtx(); return; } if (b.dataset.dla) { U.dimLA = +b.dataset.dla; renderCtx(); renderOver(); return; }
+    if (b.dataset.dk) { U.dimG = { l: [] }; U.dimKind = b.dataset.dk; U.dimBase = null; U.dimAuto = null; U.dimFlip = null; U.dimAx = null; U.dimPts = []; U.chainOff = null; U.dimArc = null; U.dimSide = b.dataset.dk === 'V' ? -1 : 1; renderCtx(); renderOver(); return; }
     if (b.dataset.ds) { U.dimSide = +b.dataset.ds; U.chainOff = null; if (U.dimPts.length === 2) U.dimOff = String(autoOff()); renderCtx(); return; }
     if (b.dataset.dax) { U.dimAx = b.dataset.dax; U.dimFlip = null; planAuto(); renderCtx(); renderOver(); return; }
     if (b.dataset.dm) { U.dimMode = b.dataset.dm; U.dimBase = null; U.dimPts = []; U.chainOff = null; renderCtx(); renderOver(); return; }
@@ -1167,7 +1216,10 @@ function ctxEvents() {
     else if (act === 'restart') { U.start = null; U.moved = null; info('แตะจุดเริ่มใหม่', 'แตะปลายเส้นด้านที่จะเริ่มลาก (ซ้ายสำหรับเส้นนอน ล่างสำหรับเส้นตั้ง/เส้นเอียง)'); renderAll(); }
     else if (act === 'showback') { U.showBack = true; renderCtx(); }
     else if (act === 'newbase') { U.dimBase = null; U.dimPts = []; U.chainOff = null; renderCtx(); renderOver(); }
-    else if (act === 'cancel') { U.dimBase = null; U.start = null; U.connA = null; U.dimPts = []; U.dimArc = null; renderAll(); }
+    else if (act === 'cancel') { U.dimG = { l: [] }; U.dimBase = null; U.start = null; U.connA = null; U.dimPts = []; U.dimArc = null; renderAll(); }
+    else if (act === 'mreset') { U.mSrc = null; renderAll(); } else if (act === 'ldrok') doLeader(); else if (act === 'ldrcancel') { U.ldr = { p: null, q: null }; renderAll(); } else if (act === 'gundo') { S.guides.pop(); save(); renderAll(); } else if (act === 'gclear') { S.guides = []; save(); renderAll(); }
+    else if (act === 'tsqfree') { S.tsq.free = !S.tsq.free; save(); info(S.tsq.free ? 'ไม้ทีจับอิสระ' : 'ไม้ทีดูดเข้าจุด', S.tsq.free ? 'ลากขึ้น-ลงได้ละเอียดทุกตำแหน่ง และเลื่อนซ้าย-ขวาได้ ระบบดูดเข้าจุดเฉพาะเมื่ออยู่ใกล้มาก ๆ' : 'ลากแล้วขอบไม้ทีดูดเข้าจุดที่ใกล้ที่สุด'); renderAll(); }
+    else if (act === 'tsqhome') { S.tsq.dx = 0; save(); renderAll(); }
     else if (act === 'ellok') doEll(); else if (act === 'filcancel') { U.fil.l1 = null; renderAll(); } else if (act === 'lnok') lnEnter(U.lnIn); else if (act === 'lnundo') lnUndo(); else if (act === 'lnclose') lnClose(); else if (act === 'lnend') lnEnd(); else if (act === 'seledit') { const o = selObj(); if (o) editSel(o); } else if (act === 'arc') doArc(); else if (act === 'cmreset') { U.comp.pts = []; renderAll(); }
     else if (act === 'mark') doScaleMark();
     else if (act === 'pmark') doProtMark();
@@ -1178,7 +1230,7 @@ function ctxEvents() {
     const id = e.target.id, v = e.target.value;
     if (id === 'dtLen') U.len = v; else if (id === 'dtBack') U.back = v;
     else if (id === 'dtER') { U.ell.r = v; renderOver(); } else if (id === 'dtET0') { U.ell.t0 = v; renderOver(); } else if (id === 'dtET1') { U.ell.t1 = v; renderOver(); } else if (id === 'dtERx') { U.ell.rx = v; renderOver(); } else if (id === 'dtERy') { U.ell.ry = v; renderOver(); } else if (id === 'dtERot') { U.ell.rot = v; renderOver(); }
-    else if (id === 'dtFR') U.fil.r = v; else if (id === 'dtFD1') U.fil.d1 = v; else if (id === 'dtFD2') U.fil.d2 = v; else if (id === 'dtLN') U.lnIn = v;
+    else if (id === 'dtGR') U.dimGR = v; else if (id === 'dtLT') U.ldrT = v; else if (id === 'dtFR') U.fil.r = v; else if (id === 'dtFD1') U.fil.d1 = v; else if (id === 'dtFD2') U.fil.d2 = v; else if (id === 'dtLN') U.lnIn = v;
     else if (id === 'dtSL') U.selL = v; else if (id === 'dtSR') U.selR = v; else if (id === 'dtSD2') U.selD = v; else if (id === 'dtSA0') U.selA0 = v; else if (id === 'dtSA1') U.selA1 = v; else if (id === 'dtSRx') U.selRx = v; else if (id === 'dtSRy') U.selRy = v; else if (id === 'dtSRot') U.selRot = v;
     else if (id === 'dtR') { U.comp.r = v; renderTools(); } else if (id === 'dtD') { U.comp.d = v; renderTools(); } else if (id === 'dtA0') U.comp.a0 = v; else if (id === 'dtA1') U.comp.a1 = v;
     else if (id === 'dtSD') U.scaleD = v; else if (id === 'dtPA') U.protA = v; else if (id === 'dtPD') U.protD = v;
@@ -1191,6 +1243,7 @@ function ctxEvents() {
   });
   c.addEventListener('change', e => {
     const id = e.target.id;
+    if (id === 'dtLD') { U.ldrDot = e.target.checked; return; } if (id === 'dtGH') { U.guidesOff = !e.target.checked; renderOver(); return; }
     if (id === 'dtEP') { U.ell.part = e.target.checked; renderCtx(); renderOver(); return; }
     if (id === 'dtLO') { U.ln.ortho = e.target.checked; renderOver(); return; }
     if (id === 'dtFull') { U.comp.full = e.target.checked; renderCtx(); renderTools(); }
@@ -1278,6 +1331,19 @@ function sizePanel(o) { const C = 'type="text" inputmode="text" autocomplete="of
   if (o.a) return `<span class="lab">📏 ความยาว</span><span class="seg">${[['a', 'ยึด' + endNames(o)[0]], ['b', 'ยึด' + endNames(o)[1]]].map(([k, l]) => `<button class="b" data-skeep="${k}" aria-pressed="${(U.selKeep || 'a') === k}">${l}</button>`).join('')}</span><label>ยาว <input id="dtSL" ${C} value="${esc(U.selL != null ? U.selL : fmt(Math.round(dist(o.a, o.b) * 100) / 100))}"> mm</label><button class="b go" data-act="seledit">ปรับขนาด ✓</button>`;
   if (o.rx) return o.iso ? `<span class="lab">📏 วงรีไอโซเมตริก</span><span class="seg">${Object.entries(ISOPL).map(([k, [l]]) => `<button class="b" data-spl="${k}" aria-pressed="${(U.selPl || Object.keys(ISOPL).find(q => ISOPL[q][1] === Math.round(o.rot))) === k}">${l}</button>`).join('')}</span><label>R วงกลมจริง <input id="dtSR" ${C} value="${esc(U.selR != null ? U.selR : fmt(Math.round(o.iso * 100) / 100))}"> mm</label><button class="b go" data-act="seledit">ปรับขนาด ✓</button>` : `<span class="lab">📏 วงรี</span><label>ครึ่งแกนยาว <input id="dtSRx" ${C} value="${esc(U.selRx != null ? U.selRx : fmt(Math.round(o.rx * 100) / 100))}"></label><label>ครึ่งแกนสั้น <input id="dtSRy" ${C} value="${esc(U.selRy != null ? U.selRy : fmt(Math.round(o.ry * 100) / 100))}"></label><label>มุม <input id="dtSRot" ${C} value="${esc(U.selRot != null ? U.selRot : fmt(Math.round(o.rot * 10) / 10))}">°</label><button class="b go" data-act="seledit">ปรับขนาด ✓</button>`;
   const full = o.a1 - o.a0 >= 359.5; return `<span class="lab">📏 ${full ? 'วงกลม' : 'ส่วนโค้ง'}</span><label>รัศมี R <input id="dtSR" ${C} value="${esc(U.selR != null ? U.selR : fmt(o.r))}"></label><label>หรือ Ø <input id="dtSD2" ${C} value="${esc(U.selD || '')}" placeholder="${fmt(o.r * 2)}"></label>${full ? '' : `<label>มุมเริ่ม <input id="dtSA0" ${C} value="${esc(U.selA0 != null ? U.selA0 : fmt(Math.round(o.a0 * 10) / 10))}">°</label><label>มุมจบ <input id="dtSA1" ${C} value="${esc(U.selA1 != null ? U.selA1 : fmt(Math.round(o.a1 * 10) / 10))}">°</label>`}<button class="b go" data-act="seledit">ปรับขนาด ✓</button><span class="hint">ใส่ Ø แล้วระบบหารสองให้ · พิมพ์สูตรได้ เช่น 30/2</span>`; }
+function matchProps(src, o) { const kp = S.pencil, kl = S.lt; let n = o;
+  if (o.t !== src.t || o.pen !== src.pen) { o.del = true; S.lt = src.t; S.pencil = src.pen; if (o.rx) n = makeEll({ c: o.c, rx: o.rx, ry: o.ry, rot: o.rot, R: o.iso, t0: o.t0, t1: o.t1 }, src.t, src.pen); else if (o.a) n = remakeLine({ ...o, t: src.t, pen: src.pen }, o.a, o.b, true); else { const k = U.comp; U.comp = { mode: 'cr', c: o.c, r: String(o.r), full: o.a1 - o.a0 >= 359.5, a0: String(o.a0), a1: String(o.a1) }; doArc(); n = S.arcs.at(-1); U.comp = k; } S.lt = kl; S.pencil = kp; }
+  if (n) { n.layer = src.layer; if (!n.err) good('🖌 เปลี่ยนให้เหมือนต้นแบบแล้ว', `${LT[src.t].th} · ดินสอ ${src.pen || '-'}`); } save(); renderAll(); }
+function doLeader() { const L = U.ldr; const txt = String(U.ldrT || '').trim(); if (!L || !L.p || !L.q) return; if (!txt) { info('พิมพ์ข้อความของเส้นชี้', 'เช่น 2× 5×45° หรือ 4×Ø8'); return; }
+  if (S.pencil !== '2H') { if (easy()) S.pencil = '2H'; else warn('line', 'เส้นชี้ใช้ดินสอ 2H', 'เส้นชี้เป็นเส้นบาง', { once: 'ldrpen' + S.n }); }
+  const d = { id: 'd' + Date.now().toString(36), kind: 'N', p: L.p, q: L.q, txt, dot: !!U.ldrDot, val: txt, err: null };
+  const ang = Math.abs(Math.atan2(L.q[1] - L.p[1], L.q[0] - L.p[0]) / D2R) % 90; if (ang < 10 || ang > 80) warn('tech', 'เส้นชี้ไม่ควรเป็นแนวนอนหรือแนวตั้ง', 'ISO 128: เส้นชี้ควรเอียง (ประมาณ 30°–60°) เพื่อไม่ให้สับสนกับเส้นของชิ้นงาน', { once: 'ldrang', free: S.mode === 'tut' });
+  const rq = TK.req.filter(q => q.k === 'note'); if (rq.length && !TK.req.some(q => (q.k === 'note' && noteKey(q.txt) === noteKey(txt)) || ((q.k === 'D' || q.k === 'R') && new RegExp((q.k === 'R' ? 'R' : '[Ø⌀]') + '\\s*' + fmt(q.k === 'R' ? q.r : 2 * q.r).replace('.', '\\.') + '(?![\\d.])').test(txt)))) info('ข้อความนี้ไม่ตรงกับหมายเหตุในแบบ', 'ตรวจข้อความในใบงานอีกครั้ง เช่น ' + rq.map(q => q.txt).join(', '));
+  S.dims.push(d); U.ldr = { p: null, q: null }; U.ldrT = ''; if (S.mode === 'tut') good('ใส่เส้นชี้แล้ว ✓', txt); bump(); }
+function guidesSVG() { if (U.guidesOff || !(S.guides || []).length) return ''; const F = FRAME; let d = '', m = ''; const V = TK.views; const k = S.kind === 'ortho' && V.T && V.L ? TK.tf.L[0] + TK.tf.T[1] : null;
+  for (const q of S.guides) { d += `M${f2(F.x0)} ${f2(-q[1])}H${f2(F.x1)}M${f2(q[0])} ${f2(-F.y0)}V${f2(-F.y1)}`; if (k != null) { const v = viewOfPt(q); if (v === 'T') d += `M${f2(k - q[1])} ${f2(-F.y0)}V${f2(-F.y1)}`; else if (v === 'L') d += `M${f2(F.x0)} ${f2(-(k - q[0]))}H${f2(F.x1)}`; } }
+  if (k != null) { const x0 = V.T.box[2] + 2, x1 = F.x1; const y0 = k - x0, y1 = k - x1; m = `<path class="miter" d="M${f2(x0)} ${f2(-y0)}L${f2(x1)} ${f2(-y1)}"/>`; }
+  return `<g class="guides"><path class="guide" d="${d}"/>${m}${S.guides.map(q => `<circle class="gpt" cx="${f2(q[0])}" cy="${f2(-q[1])}" r=".8"/>`).join('')}</g>`; }
 function editSel(o) { if (o.a) { const Ln = num(U.selL); if (!(Ln > 0)) { info('พิมพ์ความยาว', ''); return; } const u = nrm(sub(o.b, o.a)); const keepA = (U.selKeep || 'a') === 'a'; const n = keepA ? remakeLine(o, o.a, add(o.a, mul(u, Ln)).map(v => Math.round(v * 1000) / 1000)) : remakeLine(o, sub(o.b, mul(u, Ln)).map(v => Math.round(v * 1000) / 1000), o.b); U.sel = n.id; if (!n.err) good('ปรับความยาวเป็น ' + fmt(Ln) + ' mm ✓', ''); renderAll(); return; }
   if (o.rx) { const E = { mode: o.iso ? 'iso' : 'axis', c: o.c, plane: U.selPl || Object.keys(ISOPL).find(k => ISOPL[k][1] === Math.round(o.rot)) || 'T', r: U.selR, rx: U.selRx, ry: U.selRy, rot: U.selRot }; const G = ellGeom(E); if (G.why) { info(G.why, ''); return; } G.t0 = o.t0; G.t1 = o.t1; o.del = true; const n = makeEll(G, o.t, o.pen); U.sel = n.id; renderAll(); return; }
   const r = U.selD ? num(U.selD) / 2 : num(U.selR); if (!(r > 0)) { info('พิมพ์รัศมีหรือเส้นผ่านศูนย์กลาง', ''); return; } const full = o.a1 - o.a0 >= 359.5; const a0 = full ? 0 : num(U.selA0 != null && U.selA0 !== '' ? U.selA0 : o.a0), a1 = full ? 360 : num(U.selA1 != null && U.selA1 !== '' ? U.selA1 : o.a1);
@@ -1320,7 +1386,9 @@ function doDim() {
   const val = num(U.dimVal); if (!(val > 0)) { info('พิมพ์ตัวเลขขนาด', 'ตัวเลขคือขนาดจริงของชิ้นงาน (mm) ไม่ใช่ระยะบนกระดาษ'); return; }
   let d;
   if (U.dimKind === 'A' && !U.dimAx && S.kind !== 'iso' && U.dimPts.length === 2) { const [p1, p2] = U.dimPts; const dx = Math.abs(p2[0] - p1[0]), dy = Math.abs(p2[1] - p1[1]); if (dx > .2 && dy > .2) { const want = Math.abs(dx - val) < .05 ? 'H' : Math.abs(dy - val) < .05 ? 'V' : Math.abs(dist(p1, p2) - val) < .05 ? 'AL' : null; if (want && U.dimAuto && want !== U.dimAuto.kind) { U.dimAx = want; U.dimFlip = null; planAuto(); } } }
-  if (U.dimKind === 'D') { const a = U.dimArc; const full = a.a1 - a.a0 >= 359.5; d = { id: 'd' + Date.now().toString(36), kind: full ? 'D' : 'R', c: a.c, r: a.r, val: fmt(val), err: null }; const want = full ? 2 * a.r : a.r; if (Math.abs(val - want) > 0.05) d.err = { cat: 'dim', title: 'ตัวเลขขนาดไม่ตรงกับขนาดจริง', msg: `วงนี้${full ? 'ต้องบอกเป็นเส้นผ่านศูนย์กลาง Ø' : 'ต้องบอกเป็นรัศมี R'} ตรวจตัวเลขกับแบบอีกครั้ง` }; }
+  if (U.dimKind === 'G') { const g = angGeom(); if (!g) { info('แตะเส้นสองเส้นก่อน', ''); return; } d = { id: 'd' + Date.now().toString(36), kind: 'G', c: g.c, a0: g.a0, a1: g.a1, r: num(U.dimGR) || 12, val: fmt(val), err: null }; if (Math.abs(val - g.val) > 0.1) d.err = { cat: 'dim', title: 'ค่ามุมไม่ตรงกับมุมจริง', msg: `มุมระหว่างสองเส้นที่แตะคือ ${fmt(Math.round(g.val * 10) / 10)}° ตรวจว่าแตะเส้นถูกฝั่งของมุม หรือดูค่าในแบบอีกครั้ง` }; U.dimG = { l: [] }; }
+  else if (U.dimKind === 'LA') { const a = U.dimArc; const L = a.r * (a.a1 - a.a0) * D2R; d = { id: 'd' + Date.now().toString(36), kind: 'LA', c: a.c, r: a.r, a0: a.a0, a1: a.a1, off: num(U.dimOff) || 8, val: fmt(val), err: null }; if (Math.abs(val - L) > 0.1) d.err = { cat: 'dim', title: 'ความยาวโค้งไม่ตรง', msg: `ความยาวส่วนโค้งจริงคือ R × มุม(เรเดียน) = ${fmt(Math.round(L * 100) / 100)} mm` }; }
+  else if (U.dimKind === 'D') { const a = U.dimArc; const full0 = a.a1 - a.a0 >= 359.5; const full = (U.dimRD || 'auto') === 'auto' ? full0 : U.dimRD === 'D'; d = { id: 'd' + Date.now().toString(36), kind: full ? 'D' : 'R', c: a.c, r: a.r, la: U.dimLA || 45, val: fmt(val), err: null }; const want = full ? 2 * a.r : a.r; if (Math.abs(val - want) > 0.05) d.err = { cat: 'dim', title: 'ตัวเลขขนาดไม่ตรงกับขนาดจริง', msg: `วงนี้${full ? 'ต้องบอกเป็นเส้นผ่านศูนย์กลาง Ø' : 'ต้องบอกเป็นรัศมี R'} ตรวจตัวเลขกับแบบอีกครั้ง` }; }
   else if (U.dimKind === 'A' && U.dimAuto && (U.dimAuto.kind === 'AL' || U.dimAuto.kind === 'IS')) {
     const off = num(U.dimOff) || 10; const [p1, p2] = U.dimPts; const A = U.dimAuto;
     d = { id: 'd' + Date.now().toString(36), kind: A.kind, p1, p2, e: A.e, off, val: fmt(val), err: null };
@@ -1349,7 +1417,7 @@ const scaleFactor0 = () => 1;
 /* ---------------- pointer interaction ---------------- */
 const PT = new Map(); let drag = null;
 function snapR(e) { return (e.pointerType === 'touch' ? 18 : 11) * (U.k || .3); }
-function hitTsq(p) { const g = tsqGeom(); if (!g) return false; const B = CFG.board; const inBlade = p[0] >= g.x0 && p[0] <= g.x1 && p[1] <= g.y + 0.6 && p[1] >= g.y - CFG.tsqW; const hx = S.tsq.att === 'L' ? B.x0 - 14 : B.x1; const inHead = p[0] >= hx && p[0] <= hx + 14 && p[1] <= g.y + 30 && p[1] >= g.y - CFG.tsqW - 22; return inBlade || inHead; }
+function hitTsq(p) { const g = tsqGeom(); if (!g) return false; const B = CFG.board; const inBlade = p[0] >= g.x0 && p[0] <= g.x1 && p[1] <= g.y + 0.6 && p[1] >= g.y - CFG.tsqW; const hx = S.tsq.att === 'L' ? B.x0 - 14 + (S.tsq.dx || 0) : B.x1 - (S.tsq.dx || 0); const inHead = p[0] >= hx && p[0] <= hx + 14 && p[1] <= g.y + 30 && p[1] >= g.y - CFG.tsqW - 22; return inBlade || inHead; }
 function hitSq(p) { const q = sqGeom(); if (!q) return false; const [a, b, c] = q.poly; const s1 = crs(sub(b, a), sub(p, a)), s2 = crs(sub(c, b), sub(p, b)), s3 = crs(sub(a, c), sub(p, c)); return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0); }
 function setupPointer() {
   svg.addEventListener('pointerdown', e => {
@@ -1359,8 +1427,8 @@ function setupPointer() {
     let target = 'pan';
     let tx = null; if (!S.finished && (S.tool === 'text' || S.tool === 'sel' || !S.tool) && (tx = hitText(p))) target = 'txt';
     else if (!S.finished && U.toolVis !== 'hide' && (S.tool === 'sq45' || S.tool === 'sq30') && hitSq(p)) target = 'sq';
-    else if (!S.finished && U.toolVis !== 'hide' && hitTsq(p) && ['tsq', 'sq45', 'sq30'].includes(S.tool)) target = 'tsq';
-    drag = { target, x0: e.clientX, y0: e.clientY, p0: p, moved: false, ty0: S.tsq.y, sx0: S.sq.x, v0: { ...U.view }, warnEl, pt: e.pointerType, tx: tx && tx.id, tp0: tx && tx.p.slice() };
+    else if (!S.finished && U.toolVis !== 'hide' && hitTsq(p) && (['tsq', 'sq45', 'sq30'].includes(S.tool) || (S.tsq.free && (!S.tool || ['line', 'proj', 'scale'].includes(S.tool))))) target = 'tsq';
+    drag = { target, x0: e.clientX, y0: e.clientY, p0: p, moved: false, ty0: S.tsq.y, tdx0: S.tsq.dx || 0, sx0: S.sq.x, v0: { ...U.view }, warnEl, pt: e.pointerType, tx: tx && tx.id, tp0: tx && tx.p.slice() };
   });
   svg.addEventListener('pointermove', e => {
     if (!S) return;
@@ -1382,8 +1450,10 @@ function setupPointer() {
         x.p = [nx, ny]; U.guide = gd || null; U.txtSel = x.id; renderDraw(); renderOver(); } }
     else if (drag.target === 'tsq') {
       let y = drag.ty0 + (p[1] - drag.p0[1]); y = Math.max(CFG.board.y0 + 16, Math.min(CFG.board.y1 - 4, y));
-      let best = null, bd = r; for (const q of snapPoints()) { const d = Math.abs(q.p[1] - y); if (d < bd) { bd = d; best = q.p[1]; } }
-      S.tsq.y = best != null ? best : Math.round(y * 2) / 2; U.start = null; renderTools(); renderOver();
+      let best = null, bd = S.tsq.free ? r * .35 : r; for (const q of snapPoints()) { const d = Math.abs(q.p[1] - y); if (d < bd) { bd = d; best = q.p[1]; } }
+      S.tsq.y = best != null ? best : S.tsq.free ? Math.round(y * 10) / 10 : Math.round(y * 2) / 2;
+      if (S.tsq.free) { const sg = S.tsq.att === 'L' ? 1 : -1; let dx = drag.tdx0 + sg * (p[0] - drag.p0[0]); if (Math.abs(p[0] - drag.p0[0]) < 3 && !drag.tdx0) dx = 0; S.tsq.dx = Math.max(0, Math.min(80, Math.round(dx * 2) / 2)); if (S.tsq.dx && !U.tsqDxSaid) { U.tsqDxSaid = 1; info('หัวไม้ทีไม่ได้แนบขอบโต๊ะ', 'เส้นนอนจะไม่ขนานกันถ้าหัวไม้ทีหลุดจากขอบ ก่อนลากเส้นให้กด "⇤ แนบหัวไม้ทีกับขอบโต๊ะ" หรือลากกลับ'); } }
+      U.start = null; renderTools(); renderOver();
     } else if (drag.target === 'sq') {
       let x = drag.sx0 + (p[0] - drag.p0[0]); const q = sqGeom(); const y0 = S.tsq.y; let best = null, bd = r;
       for (const s of snapPoints()) { if (s.p[1] < y0 - 0.01 || s.p[1] > y0 + q.b + 0.01) continue; const cands = [s.p[0], s.p[0] - q.s * q.a * (1 - (s.p[1] - y0) / q.b)]; for (const c of cands) { const d = Math.abs(c - x); if (d < bd) { bd = d; best = c; } } }
@@ -1428,6 +1498,10 @@ function tap(p, e) {
   if (t === 'lib') { U.libP = sn ? sn.p : [r05(p[0]), r05(p[1])]; renderAll(); return; }
   if (t === 'text') { U.txtSel = null; U.txtPos = sn ? sn.p : [Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2]; renderAll(); setTimeout(() => { const i = ROOT.querySelector('#dtTX'); if (i) i.focus(); }, 30); return; }
   if (t === 'erase') { if (U.eraseMode === 'trim') trimAt(p, r * 1.1); else erase(p, r * 1.1); return; }
+  if (t === 'match') { const o = pickObj(p, r * 1.1); if (!o) { info('แตะบนเส้น', ''); return; } if (!U.mSrc) { U.mSrc = o.id; renderAll(); return; } const src = [...S.lines, ...S.arcs, ...(S.ells || [])].find(x => x.id === U.mSrc && !x.del); if (!src) { U.mSrc = o.id; renderAll(); return; } if (o.id === src.id) return; matchProps(src, o); return; }
+  if (t === 'ldr') { const L = U.ldr || (U.ldr = {}); if (!L.p || L.q) { if (L.q) { L.p = null; L.q = null; } let q = sn ? sn.p : null; if (!q) { let best = null, bd = r * 1.2; for (const l of liveV(S.lines)) { const d = segPt(p, l.a, l.b); if (d < bd) { bd = d; const u = nrm(sub(l.b, l.a)); best = add(l.a, mul(u, Math.max(0, Math.min(dist(l.a, l.b), dot(sub(p, l.a), u))))); } } for (const a of liveV(S.arcs)) { const d = Math.abs(dist(p, a.c) - a.r); if (d < bd) { bd = d; best = add(a.c, mul(nrm(sub(p, a.c)), a.r)); } } q = best; } if (!q && !U.ldrDot) { info('แตะบนเส้นของชิ้นงาน', 'หัวลูกศรต้องชี้ที่ขอบ เส้น หรือส่วนโค้งของชิ้นงาน (ถ้าชี้ในพื้นผิว ให้ติ๊ก "ปลายเป็นจุด")'); return; } L.p = (q || p).map(v => Math.round(v * 100) / 100); renderAll(); return; }
+    L.q = [r05(p[0]), r05(p[1])]; renderAll(); setTimeout(() => { const i = ROOT.querySelector('#dtLT'); if (i) i.focus(); }, 30); return; }
+  if (t === 'proj') { const q = sn ? sn.p : [r05(p[0]), r05(p[1])]; (S.guides ||= []).push(q); save(); renderAll(); return; }
   if (t === 'line') { const L = U.ln; if (!L.p) { if (!needPen()) return; L.p = sn ? sn.p : [r05(p[0]), r05(p[1])]; L.first = L.p; L.segs = []; renderAll(); focusLn(); return; }
     if (sn && dist(sn.p, L.p) > .05) { lnTo(sn.p); return; } let a = nang(Math.atan2(p[1] - L.p[1], p[0] - L.p[0]) / D2R); if (L.ortho) { U.mouse = p; a = lnHoverAng(); } const d = r05(dot(sub(p, L.p), [Math.cos(a * D2R), Math.sin(a * D2R)])); if (d > 0) { L.ang = a; lnTo(lnPolar(d, a)); } return; }
   if (t === 'ell') { if (!sn) { info('จุดศูนย์กลางต้องเป็นจุดที่กำหนดไว้', 'แตะจุดตัดของเส้นศูนย์กลาง หรือทำเครื่องหมายด้วยบรรทัดสเกลก่อน'); return; } U.ell.c = sn.p; renderAll(); setTimeout(() => { const i = ROOT.querySelector(U.ell.mode === 'iso' ? '#dtER' : '#dtERx'); if (i) i.focus(); }, 30); return; }
@@ -1439,6 +1513,8 @@ function tap(p, e) {
   if (t === 'conn') { if (!sn) { info('แตะจุดที่มีอยู่', 'ขอบตรงต่อจุดใช้ลากผ่านจุดสองจุดที่วัดไว้แล้ว'); return; } doConn(sn.p); return; }
   if (t === 'dim') {
     if (S.kind === 'iso' && U.dimKind !== 'A') { U.dimKind = 'A'; U.dimPts = []; }
+    if (U.dimKind === 'G') { let best = null, bd = r * 1.2; for (const l of live(S.lines)) { if (l.t === 'cons') continue; const d = segPt(p, l.a, l.b); if (d < bd) { bd = d; best = l; } } if (!best) { info('แตะบนเส้นที่เป็นด้านของมุม', ''); return; } const G = U.dimG || (U.dimG = { l: [] }); if (G.l.length >= 2) G.l = []; G.l.push({ id: best.id, p }); if (G.l.length === 2 && !angGeom()) { G.l = [G.l[1]]; info('สองเส้นนี้ขนานกัน', 'มุมต้องเกิดจากเส้นสองเส้นที่ตัดกัน'); } renderAll(); if (G.l.length === 2) setTimeout(() => { const i = ROOT.querySelector('#dtDV'); if (i) i.focus(); }, 30); return; }
+    if (U.dimKind === 'LA') { let best = null, bd = r; for (const a of live(S.arcs)) { if (a.t === 'cons' || a.a1 - a.a0 >= 359.5) continue; const d = Math.abs(dist(p, a.c) - a.r); if (d < bd) { bd = d; best = a; } } if (!best) { info('แตะที่ส่วนโค้ง (ไม่ใช่วงกลมเต็มวง)', ''); return; } U.dimArc = best; renderAll(); return; }
     if (U.dimKind === 'D') { let best = null, bd = r; for (const a of live(S.arcs)) { if (a.t === 'cons') continue; const d = Math.abs(dist(p, a.c) - a.r); if (d < bd) { bd = d; best = a; } } if (!best) { info('แตะที่เส้นรอบวง', ''); return; } U.dimArc = best; renderAll(); return; }
     if (!sn) { info('แตะมุมหรือจุดตัดของเส้น', 'เส้นช่วย (Extension line) ต้องเริ่มจากจุดบนชิ้นงาน'); return; }
     const dm = U.dimMode || 'par';
@@ -1608,7 +1684,7 @@ function balStatus() { const C = TK.asm.comps; const B = live(S.bal).filter(b =>
 function asmStatus() { if (!TK.asm) return null; const H = hatchStatus(), B = balStatus(), L = plStatus(); const missing = [];
   if (H.ok < H.n) missing.push(`ลายตัดอีก ${H.n - H.ok} พื้นที่`); if (L.missing.length) missing.push('ตารางรายการชิ้นส่วน'); if (B.missing.length) missing.push(...B.missing);
   const pts = Math.max(0, Math.round((H.pts + B.pts + L.pts - (S.err.asm || 0)) * 10) / 10); return { H, B, L, missing, pts }; }
-function ensureS() { if (!S) return; S.ells ||= []; S.paper ||= 'A4L'; S.hatch ||= []; S.bal ||= []; S.plist ||= []; S.libs ||= []; if (S.err.asm == null) S.err.asm = 0; }
+function ensureS() { if (!S) return; ensureLayers(); S.guides ||= []; if (S.tsq.free == null) S.tsq.free = true; S.tsq.dx ||= 0; S.ells ||= []; S.paper ||= 'A4L'; S.hatch ||= []; S.bal ||= []; S.plist ||= []; S.libs ||= []; if (S.err.asm == null) S.err.asm = 0; }
 function badObjs() { return [...live(S.lines), ...live(S.arcs), ...live(S.ells || []), ...live(S.dims), ...live(S.hatch || []), ...live(S.bal || [])].filter(o => o.err); }
 
 /* ---------------- paper size, fullscreen, floating worksheet, toolbar position ---------------- */
@@ -1619,7 +1695,7 @@ function setPaper(k) { if (!S || !PAPERS[k]) return; LS.set('dt-paper', k); ST.p
   S.paper = k; const T2 = buildTask(S.code, S.kind, S.off); const d = sub(T2.starts[0].p, oS);
   const mv = q => q && [q[0] + d[0], q[1] + d[1]];
   for (const x of S.texts || []) x.p = tbT.has(x.id) ? [x.p[0] + TBLK.x0 - oTB.x0, x.p[1]] : mv(x.p);
-  for (const l of S.lines) { l.a = mv(l.a); l.b = mv(l.b); } for (const a of S.arcs) a.c = mv(a.c); for (const e of S.ells || []) e.c = mv(e.c); for (const m of S.marks) m.p = mv(m.p); for (const x of S.dims) { if (x.p1) { x.p1 = mv(x.p1); x.p2 = mv(x.p2); } if (x.c) x.c = mv(x.c); if (x.tp) x.tp = mv(x.tp); }
+  for (const l of S.lines) { l.a = mv(l.a); l.b = mv(l.b); } for (const a of S.arcs) a.c = mv(a.c); for (const e of S.ells || []) e.c = mv(e.c); for (const m of S.marks) m.p = mv(m.p); for (const x of S.dims) { if (x.p1) { x.p1 = mv(x.p1); x.p2 = mv(x.p2); } if (x.c) x.c = mv(x.c); if (x.q) { x.p = mv(x.p); x.q = mv(x.q); } if (x.tp) x.tp = mv(x.tp); }
   for (const b of S.bal || []) { b.p = mv(b.p); b.bc = mv(b.bc); b.tp = mv(b.tp); } for (const h of S.hatch || []) h.tp = mv(h.tp); for (const g of S.libs || []) g.p = mv(g.p);
   TK = T2; S.tsq.y = Math.min(S.tsq.y + d[1], CFG.board.y1 - 4); S.sq.x = Math.min(Math.max(S.sq.x + d[0], 20), CFG.paper.w - 20); if (U.lastEnd) U.lastEnd = mv(U.lastEnd);
   Object.assign(U, { start: null, connA: null, dimPts: [], dimArc: null, dimBase: null, scaleRef: null, protRef: null, moved: null, balP: null, libP: null });
@@ -1636,6 +1712,21 @@ function toggleFS(on) { if (on == null) on = !ROOT.classList.contains('fs'); if 
 const TOOLV = ['show', 'faint', 'hide'];
 function applyToolVis() { ROOT.classList.toggle('tfaint', U.toolVis === 'faint'); ROOT.classList.toggle('thide', U.toolVis === 'hide'); const b = ROOT.querySelector('[data-z=tools]'); if (b) { b.setAttribute('aria-pressed', U.toolVis !== 'show'); b.querySelector('small').textContent = U.toolVis === 'show' ? 'เครื่องมือ' : U.toolVis === 'faint' ? 'โปร่งใส' : 'ซ่อนอยู่'; } }
 function cycleTools() { U.toolVis = TOOLV[(TOOLV.indexOf(U.toolVis || 'show') + 1) % 3]; applyToolVis(); info(U.toolVis === 'show' ? 'แสดงเครื่องมือตามปกติ' : U.toolVis === 'faint' ? 'เครื่องมือโปร่งใส' : 'ซ่อนไม้ที ฉาก และเครื่องมืออื่นแล้ว', U.toolVis === 'show' ? '' : U.toolVis === 'faint' ? 'มองเห็นงานใต้ไม้ทีได้ และยังลากเครื่องมือได้ · กด 👁 อีกครั้งเพื่อซ่อน' : 'ยังเขียนต่อได้ เครื่องมือยังวางอยู่ที่เดิมแต่มองไม่เห็น · กด 👁 อีกครั้งเพื่อแสดง'); }
+function toggleLayers(force) { const m = ROOT.querySelector('#dtLay'); m.hidden = force != null ? !force : !m.hidden; if (!m.hidden) renderLayers(); }
+function renderLayers() { const m = ROOT.querySelector('#dtLay'); if (!m || m.hidden || !S) return; ensureLayers(); const cnt = id => [S.lines, S.arcs, S.ells || [], S.dims, S.texts || []].reduce((n, a) => n + live(a).filter(o => (o.layer || autoLayer(o)) === id).length, 0);
+  m.innerHTML = `<div class="lh"><b>▤ เลเยอร์ (Layers)</b><span class="sp"></span><button data-l="close" aria-label="ปิด">✕</button></div>
+  <label class="lr"><input type="checkbox" data-l="colors" ${U.colors ? 'checked' : ''}> 🎨 แสดงสีตามเลเยอร์ (ช่วยตรวจงาน · พิมพ์ PDF เป็นสีดำ)</label>
+  <label class="lr"><input type="radio" name="dtcl" data-l="cur" value="auto" ${S.curLayer === 'auto' ? 'checked' : ''}> เลเยอร์อัตโนมัติตามชนิดเส้น</label>
+  <table><thead><tr><th title="เลเยอร์ปัจจุบัน">ใช้</th><th>ชื่อ</th><th>สี</th><th title="เปิด/ปิด">👁</th><th title="ล็อก">🔒</th><th>#</th></tr></thead><tbody>${S.layers.map(L => `<tr${L.on === false ? ' class="off"' : ''}><td><input type="radio" name="dtcl" data-l="cur" value="${esc(L.id)}" ${S.curLayer === L.id ? 'checked' : ''}></td><td>${L.custom ? `<input data-l="name" data-id="${esc(L.id)}" value="${esc(L.name)}" maxlength="24">` : esc(L.name)}</td><td><input type="color" data-l="color" data-id="${esc(L.id)}" value="${L.color}"></td><td><button data-l="on" data-id="${esc(L.id)}" aria-pressed="${L.on !== false}">${L.on !== false ? '👁' : '—'}</button></td><td><button data-l="lock" data-id="${esc(L.id)}" aria-pressed="${!!L.lock}">${L.lock ? '🔒' : '🔓'}</button></td><td>${cnt(L.id)}</td></tr>`).join('')}</tbody></table>
+  <div class="lr"><button data-l="add">+ เพิ่มเลเยอร์</button><button data-l="allon">เปิดทั้งหมด</button></div><p class="lt">เลเยอร์ที่ปิดจะซ่อนเส้นไว้ (ยังนับคะแนน) · เลเยอร์ที่ล็อกจะลบ ตัด หรือเลือกไม่ได้ · เลือกเลเยอร์ปัจจุบันเพื่อให้เส้นใหม่อยู่ในเลเยอร์นั้น · ใช้ 🖌 แปรงสีย้ายเส้นไปเลเยอร์ของต้นแบบได้</p>`; }
+function setupLayers() { const m = ROOT.querySelector('#dtLay');
+  m.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.l, L = S.layers.find(x => x.id === b.dataset.id);
+    if (k === 'close') toggleLayers(false); else if (k === 'on' && L) { L.on = L.on === false; if (S.curLayer === L.id && !L.on) S.curLayer = 'auto'; } else if (k === 'lock' && L) L.lock = !L.lock; else if (k === 'allon') S.layers.forEach(x => x.on = true);
+    else if (k === 'add') { const n = S.layers.filter(x => x.custom).length + 1; const id = 'u' + Date.now().toString(36); S.layers.push({ id, name: 'เลเยอร์ ' + n, color: ['#00838f', '#ad1457', '#5d4037', '#455a64'][n % 4], on: true, lock: false, custom: true }); S.curLayer = id; }
+    save(); renderLayers(); renderDraw(); });
+  m.addEventListener('change', e => { const t = e.target, k = t.dataset.l, L = S.layers.find(x => x.id === t.dataset.id);
+    if (k === 'colors') { U.colors = t.checked; LS.set('dt-colors', U.colors ? 1 : 0); } else if (k === 'cur') S.curLayer = t.value; else if (k === 'color' && L) L.color = t.value; else if (k === 'name' && L) L.name = t.value.slice(0, 24) || L.name;
+    save(); renderLayers(); renderDraw(); renderCtx(); }); }
 function toggleTbPos() { const on = !ROOT.classList.contains('tbtop'); U.tbWas = on; ROOT.classList.toggle('tbtop', on); LS.set('dt-tbtop', on ? 1 : 0); syncZoomBar(); relayout(); info(on ? 'ย้ายแถบเครื่องมือไว้ด้านบนแล้ว' : 'ย้ายแถบเครื่องมือกลับไว้ด้านซ้าย', on ? 'เลื่อนแถบซ้าย-ขวาเพื่อดูปุ่มทั้งหมด · กด ⇅ อีกครั้งเพื่อสลับ' : ''); }
 /* floating worksheet window: draggable, resizable, its drawing can be zoomed and panned */
 const SW = { vb0: null, vb: null };
@@ -1737,7 +1828,7 @@ function printDrawing() {
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = `${TK.p.code}-drawing.html`; document.body.appendChild(a); a.click(); a.remove(); info('ดาวน์โหลดไฟล์แบบงานแล้ว', 'เปิดไฟล์ที่ดาวน์โหลด แล้วสั่งพิมพ์เป็น PDF'); } catch (e) { info('พิมพ์ไม่ได้ในหน้านี้', 'เปิดเว็บไซต์จริงเพื่อพิมพ์หรือบันทึก PDF'); }
 }
 function pdfSvg() { const c = svg.cloneNode(true); const PW = CFG.paper.w, PH = CFG.paper.h; c.setAttribute('viewBox', `0 ${-PH} ${PW} ${PH}`); c.setAttribute('width', PW + 'mm'); c.setAttribute('height', PH + 'mm'); c.removeAttribute('style'); c.setAttribute('class', 'board pdf');
-  c.querySelectorAll('.gtool,.gover,.gwarn,.grid,.tape,.tbhint,.sm,.smt,.woodg').forEach(x => x.remove()); c.querySelectorAll('.bad').forEach(x => x.classList.remove('bad')); return c; }
+  c.querySelectorAll('.gtool,.gover,.gwarn,.grid,.tape,.tbhint,.sm,.smt,.woodg').forEach(x => x.remove()); c.querySelectorAll('.bad').forEach(x => x.classList.remove('bad')); c.querySelectorAll('.gdraw [style]').forEach(x => { x.style.stroke = ''; x.style.fill = ''; }); return c; }
 function reportHTML() { const R = S.result || computeScore(); const V = tbVals(); const name = V.name || LS.get('dt-name', '');
   const top = {}; for (const x of S.log) if (x.k === 'warn' && x.cat) top[x.title] = (top[x.title] || 0) + 1; const tl = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 8);
   return `<section class="rep"><h1>แบบส่งงานเขียนแบบ · โต๊ะเขียนแบบเสมือน <small>(Virtual drafting table)</small></h1>
@@ -1817,14 +1908,14 @@ function openGuide() {
 function boot() {
   ROOT.classList.add('dt');
   ROOT.innerHTML = `<div class="dt-top"><div class="ttl">โต๊ะเขียนแบบเสมือน</div><span class="pill md"></span><span class="pill"><span class="prog" style="display:inline-block;vertical-align:middle"><i></i></span> <span class="pct">0%</span></span><span class="pill timer">⏱ 00:00</span><button class="tb" data-top="new">งานใหม่</button><button class="tb" data-top="guide">คู่มือ</button><button class="tb mside" data-top="side">แบบงาน/ผู้ช่วย</button><button class="tb go submit" data-top="submit">ส่งงาน/ประเมิน</button></div>
-  <div class="dt-main"><nav class="dt-tools" aria-label="เครื่องมือเขียนแบบ"></nav><div class="dt-stage"><svg class="board" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="โต๊ะเขียนแบบและกระดาษ A4"><g class="gstat"></g><g class="gdraw"></g><g class="gtool"></g><g class="gover"></g><g class="gwarn"></g></svg><div class="dt-zoom" role="toolbar" aria-label="มุมมอง"><button data-z="in" aria-label="ขยาย" title="ขยาย (Zoom in)">+</button><button data-z="out" aria-label="ย่อ" title="ย่อ (Zoom out)">−</button><button data-z="paper" aria-label="พอดีกระดาษ" title="พอดีกระดาษ" style="font-size:15px">▭</button><button data-z="fit" aria-label="พอดีโต๊ะ" title="พอดีโต๊ะ" style="font-size:16px">⤢</button><select data-paper aria-label="ขนาดกระดาษ" title="ขนาดกระดาษตามมาตรฐาน ISO 216">${Object.entries(PAPERS).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join('')}</select><button data-z="grid" aria-label="เส้นกริด" title="เปิด/ปิดเส้นกริดและเส้นเล็งแนว" style="font-size:16px">▦</button><button data-z="moveS" aria-label="ย้ายจุดเริ่ม S" title="ย้ายจุดเริ่ม S (จัดตำแหน่งรูปบนกระดาษ)" style="font-size:14px">📍S</button><button data-z="sheet" aria-label="ใบงาน" title="เปิด/ซ่อนใบงานแบบหน้าต่างลอย (ซูมดูรายละเอียดได้)" class="w">📄<small>ใบงาน</small></button><button data-z="tools" aria-label="ซ่อน/แสดงเครื่องมือ" title="ซ่อน/แสดงไม้ที ฉาก และเครื่องมือที่บังงาน" class="w">👁<small>เครื่องมือ</small></button><button data-z="pdf" aria-label="พิมพ์/บันทึก PDF" title="พิมพ์หรือบันทึกแบบงานเป็น PDF" style="font-size:11px;font-weight:700">PDF</button><button data-z="tbpos" aria-label="ย้ายแถบเครื่องมือ" title="ย้ายแถบเครื่องมือไว้ด้านบน/ด้านซ้าย" style="font-size:18px">⇅</button><button data-z="fs" aria-label="เต็มจอ" title="เต็มจอ (Fullscreen)" class="w">⛶<small>เต็มจอ</small></button></div><div class="dt-win" id="dtWin" hidden><div class="wh"><b>📄 ใบงาน</b><span class="sp"></span><button data-w="out" aria-label="ย่อภาพ">−</button><button data-w="in" aria-label="ขยายภาพ">+</button><button data-w="fit" aria-label="พอดี">⟲</button><button data-w="txt" aria-label="ซ่อน/แสดงข้อความ">≡</button><button data-w="close" aria-label="ปิด">✕</button></div><div class="wv" title="ลากเพื่อเลื่อน · ล้อเมาส์/บีบนิ้วเพื่อซูม · ดับเบิลคลิกเพื่อขยาย"></div><div class="wb"></div><div class="wr" aria-hidden="true"></div></div><div class="dt-toast" aria-live="polite"></div><div class="dt-ctx"></div></div><aside class="dt-side"><div class="tabs" role="tablist"></div><div class="pane"></div></aside></div>
+  <div class="dt-main"><nav class="dt-tools" aria-label="เครื่องมือเขียนแบบ"></nav><div class="dt-stage"><svg class="board" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="โต๊ะเขียนแบบและกระดาษ A4"><g class="gstat"></g><g class="gdraw"></g><g class="gtool"></g><g class="gover"></g><g class="gwarn"></g></svg><div class="dt-zoom" role="toolbar" aria-label="มุมมอง"><button data-z="in" aria-label="ขยาย" title="ขยาย (Zoom in)">+</button><button data-z="out" aria-label="ย่อ" title="ย่อ (Zoom out)">−</button><button data-z="paper" aria-label="พอดีกระดาษ" title="พอดีกระดาษ" style="font-size:15px">▭</button><button data-z="fit" aria-label="พอดีโต๊ะ" title="พอดีโต๊ะ" style="font-size:16px">⤢</button><select data-paper aria-label="ขนาดกระดาษ" title="ขนาดกระดาษตามมาตรฐาน ISO 216">${Object.entries(PAPERS).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join('')}</select><button data-z="grid" aria-label="เส้นกริด" title="เปิด/ปิดเส้นกริดและเส้นเล็งแนว" style="font-size:16px">▦</button><button data-z="moveS" aria-label="ย้ายจุดเริ่ม S" title="ย้ายจุดเริ่ม S (จัดตำแหน่งรูปบนกระดาษ)" style="font-size:14px">📍S</button><button data-z="sheet" aria-label="ใบงาน" title="เปิด/ซ่อนใบงานแบบหน้าต่างลอย (ซูมดูรายละเอียดได้)" class="w">📄<small>ใบงาน</small></button><button data-z="layers" aria-label="เลเยอร์และสีเส้น" title="เลเยอร์ (Layer) และสีเส้น" class="w">▤<small>เลเยอร์</small></button><button data-z="tools" aria-label="ซ่อน/แสดงเครื่องมือ" title="ซ่อน/แสดงไม้ที ฉาก และเครื่องมือที่บังงาน" class="w">👁<small>เครื่องมือ</small></button><button data-z="pdf" aria-label="พิมพ์/บันทึก PDF" title="พิมพ์หรือบันทึกแบบงานเป็น PDF" style="font-size:11px;font-weight:700">PDF</button><button data-z="tbpos" aria-label="ย้ายแถบเครื่องมือ" title="ย้ายแถบเครื่องมือไว้ด้านบน/ด้านซ้าย" style="font-size:18px">⇅</button><button data-z="fs" aria-label="เต็มจอ" title="เต็มจอ (Fullscreen)" class="w">⛶<small>เต็มจอ</small></button></div><div class="dt-win" id="dtWin" hidden><div class="wh"><b>📄 ใบงาน</b><span class="sp"></span><button data-w="out" aria-label="ย่อภาพ">−</button><button data-w="in" aria-label="ขยายภาพ">+</button><button data-w="fit" aria-label="พอดี">⟲</button><button data-w="txt" aria-label="ซ่อน/แสดงข้อความ">≡</button><button data-w="close" aria-label="ปิด">✕</button></div><div class="wv" title="ลากเพื่อเลื่อน · ล้อเมาส์/บีบนิ้วเพื่อซูม · ดับเบิลคลิกเพื่อขยาย"></div><div class="wb"></div><div class="wr" aria-hidden="true"></div></div><div class="dt-lay" id="dtLay" hidden></div><div class="dt-toast" aria-live="polite"></div><div class="dt-ctx"></div></div><aside class="dt-side"><div class="tabs" role="tablist"></div><div class="pane"></div></aside></div>
   <div class="dt-modal" id="dtStart" hidden><div class="box"></div></div><div class="dt-modal" id="dtGuide" hidden><div class="box"></div></div><div class="dt-modal" id="dtRes" hidden><div class="box"></div></div><div class="dt-modal" id="dtTB" hidden><div class="box" style="max-width:640px"></div></div><div class="dt-modal" id="dtPL" hidden><div class="box" style="max-width:720px"></div></div>`;
-  if (LS.get('dt-tbtop', 0)) ROOT.classList.add('tbtop'); setupSheet(); ROOT.querySelector('.dt-zoom').onchange = e => { if (e.target.dataset.paper != null) { if (S && !S.finished) setPaper(e.target.value); else { LS.set('dt-paper', e.target.value); ST.paper = e.target.value; } } }; document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && ROOT.classList.contains('fs')) { ROOT.classList.remove('fs'); if (!U.tbWas) ROOT.classList.remove('tbtop'); syncZoomBar(); setTimeout(() => { applyView(); renderAll(); }, 120); } });
+  if (LS.get('dt-tbtop', 0)) ROOT.classList.add('tbtop'); setupSheet(); setupLayers(); U.colors = !!LS.get('dt-colors', 0); ROOT.querySelector('.dt-zoom').onchange = e => { if (e.target.dataset.paper != null) { if (S && !S.finished) setPaper(e.target.value); else { LS.set('dt-paper', e.target.value); ST.paper = e.target.value; } } }; document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && ROOT.classList.contains('fs')) { ROOT.classList.remove('fs'); if (!U.tbWas) ROOT.classList.remove('tbtop'); syncZoomBar(); setTimeout(() => { applyView(); renderAll(); }, 120); } });
   U.grid = !!LS.get('dt-grid', 0); { const gb = ROOT.querySelector('[data-z=grid]'); if (gb) gb.setAttribute('aria-pressed', U.grid); }
   svg = ROOT.querySelector('svg.board'); gStat = svg.querySelector('.gstat'); gDraw = svg.querySelector('.gdraw'); gOver = svg.querySelector('.gover'); gTool = svg.querySelector('.gtool'); gWarn = svg.querySelector('.gwarn');
   buildToolbar(); ctxEvents(); setupPointer();
   ROOT.addEventListener('input', e => { if (e.target.matches && (e.target.matches('input[data-calc]') || e.target.id === 'dtLN')) calcBadge(e.target); }); ROOT.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('input')) setTimeout(() => calcBadge(null), 150); });
-  ROOT.querySelector('.dt-zoom').onclick = e => { const b = e.target.closest('button'); if (!b) return; const v = U.view; const z = b.dataset.z; if (z === 'grid') { U.grid = !U.grid; LS.set('dt-grid', U.grid ? 1 : 0); b.setAttribute('aria-pressed', U.grid); renderStatic(); renderOver(); info(U.grid ? 'เปิดเส้นกริด 5 mm' : 'ปิดเส้นกริด', U.grid ? 'เส้นเล็งแนวจะแสดงตามจุดที่ชี้ ข้อความที่ลากจะดูดเข้าแนวกึ่งกลางภาพ' : ''); return; } if (z === 'pdf') { if (S && S.finished && S.result) printSubmit(); else printDrawing(); return; } if (z === 'tools') { cycleTools(); return; } if (z === 'fs') { toggleFS(); return; } if (z === 'sheet') { openSheet(); return; } if (z === 'tbpos') { toggleTbPos(); return; } if (z === 'moveS') { if (!S || S.finished) return; U.moveS = !U.moveS; if (U.moveS) { fitPaper(); info('ย้ายจุดเริ่ม S', 'แตะตำแหน่งใหม่บนกระดาษ หรือกด "จัดกลางกระดาษอัตโนมัติ" เส้นที่เขียนไว้จะย้ายตามไปด้วย'); } renderAll(); return; } if (z === 'in') zoomAt(1.3, v.x + v.w / 2, v.y + v.h / 2); else if (z === 'out') zoomAt(1 / 1.3, v.x + v.w / 2, v.y + v.h / 2); else if (z === 'paper') fitPaper(); else fitBoard(); renderOver(); renderDraw(); };
+  ROOT.querySelector('.dt-zoom').onclick = e => { const b = e.target.closest('button'); if (!b) return; const v = U.view; const z = b.dataset.z; if (z === 'grid') { U.grid = !U.grid; LS.set('dt-grid', U.grid ? 1 : 0); b.setAttribute('aria-pressed', U.grid); renderStatic(); renderOver(); info(U.grid ? 'เปิดเส้นกริด 5 mm' : 'ปิดเส้นกริด', U.grid ? 'เส้นเล็งแนวจะแสดงตามจุดที่ชี้ ข้อความที่ลากจะดูดเข้าแนวกึ่งกลางภาพ' : ''); return; } if (z === 'pdf') { if (S && S.finished && S.result) printSubmit(); else printDrawing(); return; } if (z === 'tools') { cycleTools(); return; } if (z === 'layers') { toggleLayers(); return; } if (z === 'fs') { toggleFS(); return; } if (z === 'sheet') { openSheet(); return; } if (z === 'tbpos') { toggleTbPos(); return; } if (z === 'moveS') { if (!S || S.finished) return; U.moveS = !U.moveS; if (U.moveS) { fitPaper(); info('ย้ายจุดเริ่ม S', 'แตะตำแหน่งใหม่บนกระดาษ หรือกด "จัดกลางกระดาษอัตโนมัติ" เส้นที่เขียนไว้จะย้ายตามไปด้วย'); } renderAll(); return; } if (z === 'in') zoomAt(1.3, v.x + v.w / 2, v.y + v.h / 2); else if (z === 'out') zoomAt(1 / 1.3, v.x + v.w / 2, v.y + v.h / 2); else if (z === 'paper') fitPaper(); else fitBoard(); renderOver(); renderDraw(); };
   ROOT.querySelector('.dt-top').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.top; if (k === 'new') openStart(); else if (k === 'guide') openGuide(); else if (k === 'side') ROOT.querySelector('.dt-side').classList.toggle('open'); else if (k === 'submit') { if (S && S.finished) showResult(); else if (S) trySubmit(); } };
   ROOT.querySelector('.dt-side .pane').onclick = e => { if (e.target.closest('.ref')) { openSheet(true); return; } if (e.target.closest('[data-auto]')) { ROOT.querySelector('.dt-side').classList.remove('open'); autoSetup(); } };
   ROOT.querySelector('.dt-side .tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; U.side = b.dataset.tab; renderSide(); };
