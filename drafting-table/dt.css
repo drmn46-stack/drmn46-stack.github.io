@@ -242,6 +242,12 @@
 .dt.tbtop .dt-tools button.lt{min-width:96px}
 .dt.tbtop .dt-tools .hand{display:none}
 @media (max-width:640px){.dt-zoom button.w small{display:none}}
+.dt.tbtop .dt-tools{flex-wrap:wrap;row-gap:4px;max-height:38vh;overflow-y:auto;overflow-x:hidden}
+.dt.tbtop .dt-tools .qk,.dt.tbtop .dt-tools .g,.dt.tbtop .dt-tools .g.one{flex-wrap:wrap;flex:0 1 auto}
+.dt.tbtop .dt-tools button{min-height:44px;min-width:54px;font-size:10.5px;padding:2px 3px}
+.dt.tbtop .dt-tools button svg{width:26px;height:20px}
+.dt.tbtop .dt-tools button.pen{min-height:44px;font-size:14px}
+.dt.tbtop .dt-tools h4{min-width:44px}.dt.tbtop .dt-tools h4 .en{display:none}
 .ws{display:block;width:100%;height:auto;font-family:Sarabun,'Noto Sans Thai',sans-serif;background:#fff;color:#000}
 .ws .k{stroke:#000;stroke-width:.5;fill:none;stroke-linejoin:round;stroke-linecap:round}.ws .k2{stroke:#000;stroke-width:.7;fill:none}
 .ws .t,.ws .t2{stroke:#000;stroke-width:.25;fill:none;stroke-linecap:round}.ws .fa{stroke:#d22;stroke-width:.6;fill:none}
