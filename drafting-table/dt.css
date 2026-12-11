@@ -201,6 +201,11 @@
 .tbf{display:flex;flex-direction:column;gap:4px;font-size:14px;color:#334}
 .tbf input,.tbf select{font:inherit;padding:7px 9px;border:1.5px solid #9fb3d6;border-radius:8px}
 @media (max-width:560px){.tbgrid{grid-template-columns:1fr}}
+.board .ln.soft{stroke:#ff8a00}
+.board .ln.t-thin{stroke-dasharray:none}
+.board .bdot{fill:#333}.board .bdot.bad{fill:var(--red)}.board .ltr.bad{fill:var(--red)}
+.dt-modal .pltab{border-collapse:collapse;width:100%;font-size:14px}.dt-modal .pltab th,.dt-modal .pltab td{border:1px solid #cfd8e6;padding:4px 6px;text-align:left}.dt-modal .pltab td.n{text-align:center;font-weight:700;width:3em}.dt-modal .pltab input{font:inherit;padding:5px 7px;border:1.5px solid #9fb3d6;border-radius:7px;width:100%;box-sizing:border-box}
+.dt-ctx .b svg{vertical-align:middle}
 .ws{display:block;width:100%;height:auto;font-family:Sarabun,'Noto Sans Thai',sans-serif;background:#fff;color:#000}
 .ws .k{stroke:#000;stroke-width:.5;fill:none;stroke-linejoin:round;stroke-linecap:round}.ws .k2{stroke:#000;stroke-width:.7;fill:none}
 .ws .t,.ws .t2{stroke:#000;stroke-width:.25;fill:none;stroke-linecap:round}.ws .fa{stroke:#d22;stroke-width:.6;fill:none}
