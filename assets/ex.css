@@ -7,6 +7,7 @@
 .exf input{font:inherit;font-size:14px;padding:5px 12px;border-radius:16px;border:1px solid var(--grid);background:var(--bg);color:var(--ink);min-width:200px}
 .exf .cnt{font-size:14px;color:var(--mut);margin-left:auto}
 .exlv{margin-top:26px}.exlv>h2{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.exset{margin:40px 0 0;padding:14px 18px;border-radius:12px;background:var(--bp);color:#fff;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.exset .en{color:#cfe3ff;font-size:.6em}.exset:first-child{margin-top:10px}
 .excat>h3{margin:18px 0 8px;font-size:18px}.excat>h3 small{color:var(--mut);font-weight:500}
 .exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px}
 .excard{display:flex;flex-direction:column;border:1px solid var(--grid);border-radius:10px;overflow:hidden;text-decoration:none;color:var(--ink);background:var(--paper);transition:transform .15s,box-shadow .15s}
