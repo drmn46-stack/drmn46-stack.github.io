@@ -206,6 +206,42 @@
 .board .bdot{fill:#333}.board .bdot.bad{fill:var(--red)}.board .ltr.bad{fill:var(--red)}
 .dt-modal .pltab{border-collapse:collapse;width:100%;font-size:14px}.dt-modal .pltab th,.dt-modal .pltab td{border:1px solid #cfd8e6;padding:4px 6px;text-align:left}.dt-modal .pltab td.n{text-align:center;font-weight:700;width:3em}.dt-modal .pltab input{font:inherit;padding:5px 7px;border:1.5px solid #9fb3d6;border-radius:7px;width:100%;box-sizing:border-box}
 .dt-ctx .b svg{vertical-align:middle}
+/* v13: view bar on top, floating worksheet, fullscreen, toolbar on top */
+.dt-zoom{left:50%;right:auto;top:8px;transform:translateX(-50%);flex-direction:row;flex-wrap:nowrap;overflow-x:auto;justify-content:center;align-items:center;gap:5px;max-width:calc(100% - 16px);background:rgba(13,59,142,.82);padding:5px;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.dt-zoom button{width:auto;min-width:38px;height:38px;padding:0 7px;font-size:18px;display:inline-flex;align-items:center;justify-content:center;gap:4px;box-shadow:none}
+.dt-zoom button.w small{font:600 12px Kanit,sans-serif;color:var(--bp)}
+.dt-zoom button[aria-pressed=true]{background:var(--cy)}
+.dt-zoom select{height:38px;border-radius:10px;border:0;background:rgba(255,255,255,.95);color:var(--bp);font:600 13px Kanit,sans-serif;padding:0 6px}
+.dt-toast{top:62px}
+.dt-ctx{right:10px}
+.dt-side .ref.zoomable{position:relative;cursor:zoom-in}
+.dt-side .ref .zhint{position:absolute;right:6px;bottom:6px;background:rgba(13,59,142,.85);color:#fff;font-size:12px;border-radius:8px;padding:2px 7px;pointer-events:none}
+.dt-win{position:absolute;z-index:7;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;overflow:hidden;min-width:220px;min-height:180px;border:2px solid var(--bp)}
+.dt-win[hidden]{display:none}
+.dt-win .wh{display:flex;align-items:center;gap:4px;background:var(--bp);color:#fff;padding:4px 6px 4px 10px;cursor:move;touch-action:none;user-select:none;font-family:Kanit,sans-serif}
+.dt-win .wh .sp{flex:1}
+.dt-win .wh button{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:7px;min-width:34px;height:32px;font-size:17px;cursor:pointer}
+.dt-win .wv{flex:1 1 60%;min-height:90px;touch-action:none;cursor:grab;background:#fff;overflow:hidden}
+.dt-win .wv svg{width:100%;height:100%;display:block}
+.dt-win .wb{flex:0 1 auto;max-height:38%;overflow:auto;border-top:1px solid var(--ln);padding:6px 10px;font-size:13px}
+.dt-win.notxt .wb{display:none}
+.dt-win .wb .wt{margin:0 0 4px}.dt-win .wb ul{margin:4px 0;padding-left:18px}.dt-win .wb table{font-size:12.5px;margin:0}
+.dt-win .wr{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,var(--bp) 50%,var(--bp) 60%,transparent 60%,transparent 70%,var(--bp) 70%,var(--bp) 80%,transparent 80%)}
+.dt.fs .dt-side{display:none}
+.dt.fs .mside{display:none!important}
+.dt.fs .dt-top{min-height:0;padding:3px 8px}.dt.fs .dt-top .ttl small{display:none}
+.dt:fullscreen{width:100vw;height:100vh;background:#fff}
+.dt.tbtop .dt-main{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+.dt.tbtop .dt-tools{grid-column:1/-1;width:auto;display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;padding:4px 6px;border-right:0;border-bottom:1px solid var(--ln)}
+.dt.tbtop .dt-stage{grid-column:1;grid-row:2}
+.dt.tbtop .dt-side{grid-column:2;grid-row:2}
+.dt.tbtop .dt-tools h4{display:flex;flex-direction:column;justify-content:center;margin:0 2px;min-width:52px;white-space:normal;font-size:11.5px;line-height:1.1}
+.dt.tbtop .dt-tools .qk{display:flex;align-items:center;gap:6px;margin:0;padding:3px}
+.dt.tbtop .dt-tools .g,.dt.tbtop .dt-tools .g.one{display:flex;gap:4px;flex:none}
+.dt.tbtop .dt-tools button{min-height:48px;min-width:58px;flex:none}
+.dt.tbtop .dt-tools button.lt{min-width:96px}
+.dt.tbtop .dt-tools .hand{display:none}
+@media (max-width:640px){.dt-zoom button.w small{display:none}}
 .ws{display:block;width:100%;height:auto;font-family:Sarabun,'Noto Sans Thai',sans-serif;background:#fff;color:#000}
 .ws .k{stroke:#000;stroke-width:.5;fill:none;stroke-linejoin:round;stroke-linecap:round}.ws .k2{stroke:#000;stroke-width:.7;fill:none}
 .ws .t,.ws .t2{stroke:#000;stroke-width:.25;fill:none;stroke-linecap:round}.ws .fa{stroke:#d22;stroke-width:.6;fill:none}
