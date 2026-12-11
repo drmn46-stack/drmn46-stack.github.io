@@ -359,6 +359,14 @@
 .dt-side .fp .ref img{max-width:100%;display:block;border-radius:6px}
 .dt-side .fp .b{border:1.5px solid var(--bp);background:#fff;color:var(--bp);border-radius:9px;padding:6px 10px;font:600 13px Kanit,sans-serif;cursor:pointer}.dt-side .fp .b.go{background:var(--bp);color:#fff}
 .board .refimg{pointer-events:none}
+/* v24 CAD commands */
+.board .ssl{fill:none;stroke:#1e88ff;stroke-width:calc(var(--k,0.3)*3.4px);stroke-opacity:.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.dt-rmenu{position:fixed;z-index:80;min-width:210px;background:#fff;border:1px solid #9fb3d8;border-radius:8px;box-shadow:0 8px 24px rgba(13,59,142,.25);padding:4px;font-size:13px}
+.dt-rmenu[hidden]{display:none}
+.dt-rmenu button{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;background:none;border:0;padding:6px 10px;border-radius:5px;cursor:pointer;color:#14213d;font:inherit}
+.dt-rmenu button:hover{background:#e8f0ff}
+.dt-rmenu small{color:#667;font-size:11px}
+.dt-rmenu hr{border:0;border-top:1px solid #e1e7f2;margin:3px 0}
 .ws{display:block;width:100%;height:auto;font-family:Sarabun,'Noto Sans Thai',sans-serif;background:#fff;color:#000}
 .ws .k{stroke:#000;stroke-width:.5;fill:none;stroke-linejoin:round;stroke-linecap:round}.ws .k2{stroke:#000;stroke-width:.7;fill:none}
 .ws .t,.ws .t2{stroke:#000;stroke-width:.25;fill:none;stroke-linecap:round}.ws .fa{stroke:#d22;stroke-width:.6;fill:none}
