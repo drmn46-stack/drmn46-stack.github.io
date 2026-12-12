@@ -367,6 +367,20 @@
 .dt-rmenu button:hover{background:#e8f0ff}
 .dt-rmenu small{color:#667;font-size:11px}
 .dt-rmenu hr{border:0;border-top:1px solid #e1e7f2;margin:3px 0}
+/* v26 ribbon tabs + iso */
+.dt-ribbon{flex-direction:column;overflow:visible;padding:0}
+.dt-ribbon .rtabs{display:flex;align-items:stretch;gap:2px;background:#0d3b8e;padding:2px 6px 0;overflow-x:auto;scrollbar-width:thin}
+.dt-ribbon .rtabs>button{border:0;background:transparent;color:#cfe2ff;font:500 13px Kanit,sans-serif;padding:4px 12px 3px;border-radius:6px 6px 0 0;cursor:pointer;white-space:nowrap;display:flex;gap:5px;align-items:baseline}
+.dt-ribbon .rtabs>button small{font:400 10.5px ui-sans-serif,system-ui,sans-serif;opacity:.75}
+.dt-ribbon .rtabs>button:hover{background:rgba(255,255,255,.12);color:#fff}
+.dt-ribbon .rtabs>button[aria-pressed=true]{background:#f3f6fb;color:#0d3b8e}
+.dt-ribbon .qa{display:flex;gap:1px;align-items:center;margin-right:10px;padding-right:8px;border-right:1px solid rgba(255,255,255,.25)}
+.dt-ribbon .qa button{border:0;background:rgba(255,255,255,.9);border-radius:5px;width:30px;height:24px;padding:1px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.dt-ribbon .qa button:hover{background:#fff}
+.dt-ribbon .qa svg{width:22px;height:18px}
+.dt-ribbon .rgs{display:flex;align-items:stretch;overflow-x:auto;padding:3px 4px 0;scrollbar-width:thin}
+.dt-ribbon .rg:not(.on){display:none}
+.dt-aid button.iso3d[aria-pressed=true]{background:#7b3fe4;border-color:#7b3fe4;color:#fff}
 .ws{display:block;width:100%;height:auto;font-family:Sarabun,'Noto Sans Thai',sans-serif;background:#fff;color:#000}
 .ws .k{stroke:#000;stroke-width:.5;fill:none;stroke-linejoin:round;stroke-linecap:round}.ws .k2{stroke:#000;stroke-width:.7;fill:none}
 .ws .t,.ws .t2{stroke:#000;stroke-width:.25;fill:none;stroke-linecap:round}.ws .fa{stroke:#d22;stroke-width:.6;fill:none}
