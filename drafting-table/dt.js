@@ -1415,8 +1415,13 @@ function renderStatic() {
     s += L(tx + 1.5, 49.2, 'สถานศึกษา/แผนก (School)') + B(tx + 1.5, 44.4, V.school, 'tsm') + L(tx + 71.5, 49.2, 'ตรวจโดย (Checked)') + B(tx + 71.5, 44.4, V.checked, 'tsm');
     s += L(tx + 1.5, 40.2, 'เขียนโดย (Drawn by)') + B(tx + 1.5, 35.4, V.name, 'tsm') + L(tx + 71.5, 40.2, 'วันที่ (Date)') + B(tx + 71.5, 35.4, V.date, 'tsm');
     s += L(tx + 1.5, 30.5, 'ชื่อชิ้นงาน (Title)') + B(tx + 1.5, 24, V.title) + L(tx + 71.5, 30.5, 'รหัส (No.)') + B(tx + 71.5, 24, V.code);
-    s += L(tx + 1.5, 18, (V.proj === 'first' ? 'ภาพฉายมุมที่ 1 (First angle)' : V.proj === 'third' ? 'ภาพฉายมุมที่ 3 (Third angle)' : 'ภาพไอโซเมตริก (Isometric)') + ' · หน่วย ' + esc(V.unit)) + L(tx + 71.5, 18, 'มาตราส่วน (Scale)') + B(tx + 71.5, 12, V.scale) + `<text class="tbt" x="${tx + 108}" y="-12" text-anchor="end">${PAPERK.slice(0, 2)}</text>`;
-    if (V.proj === 'first' || V.proj === 'third') s += `<g transform="translate(${tx + 92} ${-(ty + 5)})" class="tbl"><path d="${V.proj === 'first' ? 'M0 -3L6 -1.5V1.5L0 3Z' : 'M10 -3L16 -1.5V1.5L10 3Z'}" fill="none"/><circle cx="${V.proj === 'first' ? 12 : 4}" cy="0" r="3" fill="none"/><circle cx="${V.proj === 'first' ? 12 : 4}" cy="0" r="1.5" fill="none"/><path d="M-1.5 0H17" stroke-dasharray="2 .6 .4 .6"/></g>`;
+    { const pj = V.proj === 'first' || V.proj === 'third', sx = tx + 46; // bottom row: projection | symbol | scale | sheet size
+      s += `<path class="tbl" d="${pj ? `M${sx} -22V-10` : ''}M${tx + 99} -22V-10"/>`;
+      s += L(tx + 1.5, 18.2, 'การฉายภาพ (Projection)') + B(tx + 1.5, 12.6, V.proj === 'first' ? 'มุมที่ 1 (First angle)' : V.proj === 'third' ? 'มุมที่ 3 (Third angle)' : 'ไอโซเมตริก (Isometric)', 'tsm');
+      s += L(tx + 71.5, 18.2, 'มาตราส่วน (Scale)') + B(tx + 71.5, 12, V.scale) + L(tx + 82.5, 12, 'หน่วย ' + esc(V.unit)) + L(tx + 100.3, 18.2, 'ขนาด') + B(tx + 100.3, 12, PAPERK.slice(0, 2));
+      if (pj) { // ISO 5456-2 symbol, h = 3.5: frustum 3.5→7 long 7, circles Ø7/Ø3.5, small end of the cone on the left in both methods
+        const cx = sx + 12, cy = -16, fx = V.proj === 'first' ? cx - 9 : cx + 2, ox = V.proj === 'first' ? cx + 5.5 : cx - 5.5;
+        s += `<g class="tbl tbsym"><path d="M${fx} ${cy - 1.75}L${fx + 7} ${cy - 3.5}V${cy + 3.5}L${fx} ${cy + 1.75}Z"/><circle cx="${ox}" cy="${cy}" r="3.5"/><circle cx="${ox}" cy="${cy}" r="1.75"/><path class="tbcl" d="M${cx - 10.5} ${cy}H${cx + 10.5}M${ox} ${cy - 4.8}V${cy + 4.8}"/></g>`; } }
     if (!TK.asm) s += `<text class="tbhint" x="${tx + tw}" y="${-53.2}" text-anchor="end">แตะตารางเพื่อแก้ไข ✎</text>`; s += '</g>'; }
   if (S.finished && S.result) s += scoreStrip();
   // start marks
