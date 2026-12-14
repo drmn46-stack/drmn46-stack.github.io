@@ -416,6 +416,20 @@ svg.board.xhon{cursor:none}
 .board .fillr{pointer-events:none}
 .board .tbsym{stroke-width:.35}
 .board .tbcl{stroke-width:.18;stroke-dasharray:2.4 .5 .4 .5}
+/* v29: ribbon panels use grid (column-wrap flex has no reliable intrinsic width in some browsers → groups overlapped) */
+.dt-ribbon .rb{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,25px);grid-auto-columns:max-content;gap:1.5px 2px;height:auto;align-items:start;align-content:start}
+.dt-ribbon .rb>.rbi.big,.dt-ribbon .rb>.rbw{grid-row:1/-1}
+.dt-ribbon .rb>.rbi.sm{height:25px}
+.dt-ribbon .rg{min-width:max-content}
+.dt-ribbon .rgs>.rg{flex:0 0 auto}
+@media (max-width:640px){.dt-ribbon .rb{grid-template-rows:repeat(3,22.5px)}.dt-ribbon .rb>.rbi.sm,.dt-ribbon .rb>.rbi.sm>button{height:22.5px}}
+.dt-ribbon .rgw{position:relative;display:flex;min-width:0}
+.dt-ribbon .rgw>.rgs{flex:1;min-width:0;scroll-behavior:smooth}
+.dt-ribbon .rsc{position:absolute;top:0;bottom:6px;width:26px;border:0;z-index:3;cursor:pointer;font:700 22px/1 ui-sans-serif,system-ui,sans-serif;color:#0d3b8e;display:flex;align-items:center;justify-content:center}
+.dt-ribbon .rsc[hidden]{display:none}
+.dt-ribbon .rsc.l{left:0;background:linear-gradient(90deg,#f3f6fb 60%,rgba(243,246,251,0));border-radius:0 8px 8px 0}
+.dt-ribbon .rsc.r{right:0;background:linear-gradient(270deg,#f3f6fb 60%,rgba(243,246,251,0));border-radius:8px 0 0 8px}
+.dt-ribbon .rsc:hover{color:#1565c0;background-color:#e3ecf9}
 .ws{display:block;width:100%;height:auto;font-family:Sarabun,'Noto Sans Thai',sans-serif;background:#fff;color:#000}
 .ws .k{stroke:#000;stroke-width:.5;fill:none;stroke-linejoin:round;stroke-linecap:round}.ws .k2{stroke:#000;stroke-width:.7;fill:none}
 .ws .t,.ws .t2{stroke:#000;stroke-width:.25;fill:none;stroke-linecap:round}.ws .fa{stroke:#d22;stroke-width:.6;fill:none}
