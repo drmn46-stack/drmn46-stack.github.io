@@ -455,7 +455,7 @@ function cmdPrompt() {
   if (t === 'cc') return ccPrompt();
   if (t === 'line') return U.ln && U.ln.p ? 'ระบุจุดถัดไป หรือพิมพ์ความยาว / @dx,dy / @L<มุม [C ปิดรูป / U ย้อน / Enter จบ]' : 'ระบุจุดแรก: แตะ หรือพิมพ์ X,Y นับจากจุด S เช่น 20,15 (Specify first point)';
   if (t === 'comp') return ({ cr: 'แตะจุดศูนย์กลาง แล้วพิมพ์รัศมี', cd: 'แตะจุดศูนย์กลาง แล้วพิมพ์เส้นผ่านศูนย์กลาง', '2p': 'แตะ 2 จุดปลายเส้นผ่านศูนย์กลาง', '3p': 'แตะ 3 จุดบนวงกลม', a3: 'แตะจุดเริ่ม จุดผ่าน จุดจบ', cse: 'แตะศูนย์กลาง จุดเริ่ม จุดจบ' })[U.comp && U.comp.mode] || 'แตะจุดศูนย์กลาง';
-  if (t === 'erase') return U.eraseMode === 'trim' ? 'แตะส่วนของเส้นที่จะตัดออก (Select object to trim)' : 'แตะเส้นที่จะลบ (Select objects)';
+  if (t === 'erase') return U.eraseMode === 'trim' ? 'แตะส่วนที่จะตัดออก หรือลากเส้นผ่านหลายส่วน = Power Trim (Select object to trim or drag a fence)' : 'แตะเส้นที่จะลบ (Select objects)';
   if (t === 'fil') return 'แตะเส้นที่ 1 แล้วเส้นที่ 2 (Select first object)'; if (t === 'dim') return 'แตะจุดที่ 1 และจุดที่ 2 (Specify extension line origins)';
   if (t === 'sel') return U.selOp ? 'แตะวัตถุที่จะแก้ไข (Select object)' : 'แตะวัตถุ (Select objects)'; if (t === 'text') return 'แตะตำแหน่งข้อความ'; if (t === 'ldr') return 'แตะจุดหัวลูกศร แล้วจุดวางข้อความ';
   return '';
@@ -730,6 +730,8 @@ function ccOver(r) {
   let s = ''; const k = U.k || .3; const ss = ssObjs(); const C = S.tool === 'cc' ? U.cc : null; const M = U.ccM;
   if (ss.length) s += `<g class="sshl">${ghostSVG(ss, null, 'ssl')}</g>`;
   if (U.win) { const a = U.win.a, b = U.win.b, cr = b[0] < a[0]; s += `<rect x="${f2(Math.min(a[0], b[0]))}" y="${f2(-Math.max(a[1], b[1]))}" width="${f2(Math.abs(b[0] - a[0]))}" height="${f2(Math.abs(b[1] - a[1]))}" fill="${cr ? 'rgba(24,160,88,.12)' : 'rgba(10,124,194,.12)'}" stroke="${cr ? '#18a058' : '#0a7cc2'}" stroke-width="${f2(k * 1.2)}"${cr ? ` stroke-dasharray="${f2(k * 5)} ${f2(k * 3)}"` : ''}/>`; }
+  if (U.fence && U.fence.length > 1) s += `<path d="M${U.fence.map(P_).join('L')}" fill="none" stroke="#e53935" stroke-width="${f2(k * 1.6)}" stroke-dasharray="${f2(k * 6)} ${f2(k * 3)}"/>`;
+  if (U.trimPv && S.tool === 'erase' && U.eraseMode === 'trim') s += `<path class="trimpv" d="${U.trimPv}" fill="none" stroke="#e53935" stroke-width="${f2(k * 5)}" stroke-opacity=".45" stroke-linecap="round" stroke-linejoin="round"/>`;
   if (!C) return s; const B = ccBase(); const dot2 = q => `<circle cx="${f2(q[0])}" cy="${f2(-q[1])}" r="${f2(k * 3)}" fill="#ff8a00"/>`;
   if (B) s += dot2(B);
   if (C.last && C.st === 'p1') { const L = C.last; s += dot2(L[0]); if (L[1]) s += dot2(L[1]) + `<path class="prev" d="M${P_(L[0])}L${P_(L[1])}"/>`; }
@@ -1350,19 +1352,65 @@ function trimEll(e, p) { const tp = ellParam(e, p); let cuts = ellCuts(e).filter
   bump(); const bad = made.filter(x => x.err && !x.err.soft).length; if (!bad && made.every(x => !x.err)) good('ตัดวงรีแล้ว ✓', 'เหลือเฉพาะส่วนที่มองเห็น'); else if (bad) info('ตัดแล้ว', `${bad} ส่วนยังไม่ตรงแบบ`); }
 function makeEllPiece(src, a, b) { const e = { ...src, id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t0: nang(a), t1: nang(a) + (b - a), at: S.n, err: null, del: false, trim: 1 };
   if (src.err && src.err.cat === 'line') e.err = src.err; else if (src.t !== 'cons') e.err = checkEll(e, src.t); S.ells.push(e); S.order.push(e.id); return e; }
-function trimAt(p, r) {
-  { let be = null, bde = r; for (const e of liveE(S.ells || [])) { const d = ellDist(e, p); if (d < bde) { bde = d; be = e; } } let bl = r; for (const l of live(S.lines)) bl = Math.min(bl, segPt(p, l.a, l.b)); if (be && bde <= bl) { trimEll(be, p); return; } }
-  let best = null, bd = r; for (const l of liveE(S.lines).reverse()) { const d = segPt(p, l.a, l.b) - (l.err ? .6 : 0); if (d < bd) { bd = d; best = l; } }
-  if (!best) { info('แตะบนส่วนของเส้นที่ต้องการตัดออก', 'Trim ใช้กับเส้นตรง ตัดช่วงที่อยู่ระหว่างจุดตัดกับเส้นอื่น'); return; }
-  const ts = cutParams(best); if (!ts.length) { info('เส้นนี้ไม่มีเส้นอื่นตัดผ่าน', 'ไม่มีจุดตัดให้ Trim ถ้าต้องการเอาออกทั้งเส้น ให้ใช้ "ลบทั้งเส้น"', 'trim'); return; }
-  const d = sub(best.b, best.a); const t = Math.max(0, Math.min(1, dot(sub(p, best.a), d) / (dot(d, d) || 1)));
-  const cuts = [0, ...ts, 1]; let i = 0; while (i < cuts.length - 2 && t > cuts[i + 1]) i++;
-  const keep = []; if (i > 0) keep.push([0, cuts[i]]); if (i + 1 < cuts.length - 1) keep.push([cuts[i + 1], 1]);
-  best.del = true; const pt = k => add(best.a, mul(d, k)); const made = keep.map(([u, v]) => addPiece(pt(u), pt(v), best));
-  bump(); const bad = made.filter(x => x.err && x.err.cat !== 'line' && !x.err.soft).length;
-  if (made.length && !bad) good('ตัดเส้นเกินแล้ว (Trim) ✓', made.every(x => x.t === 'cons') ? 'ตัดช่วงที่เลือกออกแล้ว' : 'ส่วนที่เหลือตรงตามแบบ');
-  else info('ตัดเส้นแล้ว (Trim)', bad ? 'ส่วนที่เหลือยังไม่ตรงแบบ (สีแดง) ตัดต่อหรือลบออก' : 'ตัดช่วงที่เลือกออกแล้ว');
-}
+/* v30 TRIM: lines, circles/arcs and ellipses are all cutting edges and can all be trimmed; Power Trim = hover preview + drag a fence */
+const arcFull = a => a.a1 - a.a0 >= 359.5;
+const inARange = (a, ang, tol = .3) => arcFull(a) || [ang, ang + 360, ang - 360].some(x => x >= a.a0 - tol && x <= a.a1 + tol);
+const ellK = (o, q) => { const r = -o.rot * D2R, d = sub(q, o.c); return Math.hypot((d[0] * Math.cos(r) - d[1] * Math.sin(r)) / o.rx, (d[0] * Math.sin(r) + d[1] * Math.cos(r)) / o.ry) - 1; };
+function rootsAlong(n, lo, hi, f, ok) { const out = []; let tp = lo, fp = f(lo); for (let i = 1; i <= n; i++) { const t = lo + (hi - lo) * i / n, fq = f(t); if (fp * fq < 0) { let a = tp, b = t, fa = fp; for (let k = 0; k < 40; k++) { const m = (a + b) / 2, fm = f(m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } } const r = (a + b) / 2; if (ok(r)) out.push(r); } tp = t; fp = fq; } return out; }
+function lineEllParams(l) { const ts = []; const d = sub(l.b, l.a); for (const e of live(S.ells || [])) for (const t of rootsAlong(240, 0, 1, t => ellK(e, add(l.a, mul(d, t))), t => inERange(e, ellParam(e, add(l.a, mul(d, t))), .3))) if (t > .002 && t < .998) ts.push(t); return ts; }
+function arcCuts(a) { const out = []; const addQ = q => out.push(nang(Math.atan2(q[1] - a.c[1], q[0] - a.c[0]) / D2R)); const onC = q => Math.abs(dist(q, a.c) - a.r) < .06;
+  for (const l of live(S.lines)) { const d = sub(l.b, l.a), f = sub(l.a, a.c), A = dot(d, d) || 1e-12, B = 2 * dot(f, d), C = dot(f, f) - a.r * a.r, D = B * B - 4 * A * C, tl = .06 / Math.sqrt(A);
+    if (D >= -1e-6 * A) { const sq = Math.sqrt(Math.max(0, D)); for (const sg of [-1, 1]) { const t = (-B + sg * sq) / (2 * A); if (t > -tl && t < 1 + tl) addQ(add(l.a, mul(d, t))); } }
+    for (const q of [l.a, l.b]) if (onC(q)) addQ(q); }
+  for (const o of live(S.arcs)) { if (o === a) continue; const dd = dist(a.c, o.c);
+    if (dd > 1e-6 && dd <= a.r + o.r + .02 && dd >= Math.abs(a.r - o.r) - .02) { const x = (dd * dd + a.r * a.r - o.r * o.r) / (2 * dd), h = Math.sqrt(Math.max(0, a.r * a.r - x * x)), u = mul(sub(o.c, a.c), 1 / dd), pm = add(a.c, mul(u, x)), n = [-u[1], u[0]];
+      for (const sg of [-1, 1]) { const q = add(pm, mul(n, sg * h)); if (inARange(o, nang(Math.atan2(q[1] - o.c[1], q[0] - o.c[0]) / D2R))) addQ(q); } }
+    if (!arcFull(o)) for (const q of [arcPt(o, o.a0), arcPt(o, o.a1)]) if (onC(q)) addQ(q); }
+  for (const e of live(S.ells || [])) { for (const t of rootsAlong(720, 0, 360, t => ellK(e, arcPt(a, t)), t => inERange(e, ellParam(e, arcPt(a, t)), .3))) out.push(nang(t)); if (!eFull(e)) for (const q of [ellPt(e, eT0(e)), ellPt(e, eT1(e))]) if (onC(q)) addQ(q); }
+  const s = [...out.map(x => Math.round(x * 1000) / 1000)].sort((x, y) => x - y); const o = []; for (const t of s) if (!o.length || t - o.at(-1) > .3) o.push(t); if (o.length > 1 && o[0] + 360 - o.at(-1) <= .3) o.pop(); return o; }
+function arcD(c, r, a, b) { const n = Math.max(6, Math.ceil((b - a) / 3)); let d = ''; for (let i = 0; i <= n; i++) d += (i ? 'L' : 'M') + P_(arcPt({ c, r }, a + (b - a) * i / n)); return d; }
+function ellD(e, a, b) { const n = Math.max(6, Math.ceil((b - a) / 3)); let d = ''; for (let i = 0; i <= n; i++) d += (i ? 'L' : 'M') + P_(ellPt(e, a + (b - a) * i / n)); return d; }
+function trimPick(p, r) { let best = null, bd = r, kind = '';
+  for (const l of liveE(S.lines).reverse()) { const d = segPt(p, l.a, l.b) - (l.err ? .3 : 0); if (d < bd) { bd = d; best = l; kind = 'l'; } }
+  for (const a of liveE(S.arcs).reverse()) { const ang = nang(Math.atan2(p[1] - a.c[1], p[0] - a.c[0]) / D2R); if (!inARange(a, ang, 1)) continue; const d = Math.abs(dist(p, a.c) - a.r); if (d < bd) { bd = d; best = a; kind = 'a'; } }
+  for (const e of liveE(S.ells || [])) { const d = ellDist(e, p); if (d < bd) { bd = d; best = e; kind = 'e'; } }
+  return best ? { o: best, kind } : null; }
+function trimPlan(p, r) { const H = trimPick(p, r); if (!H) return null; const o = H.o;
+  if (H.kind === 'l') { const ts = [...new Set([...cutParams(o), ...lineEllParams(o)].map(t => Math.round(t * 1e5) / 1e5))].sort((x, y) => x - y);
+    if (!ts.length) return { o, msg: ['เส้นนี้ไม่มีเส้นอื่นตัดผ่าน', 'ไม่มีจุดตัดให้ Trim ถ้าต้องการเอาออกทั้งเส้น ให้ใช้ "ลบทั้งเส้น"'] };
+    const d = sub(o.b, o.a), t = Math.max(0, Math.min(1, dot(sub(p, o.a), d) / (dot(d, d) || 1))); const cuts = [0, ...ts, 1]; let i = 0; while (i < cuts.length - 2 && t > cuts[i + 1]) i++;
+    const pt = k => add(o.a, mul(d, k)); const keep = []; if (i > 0) keep.push([0, cuts[i]]); if (i + 1 < cuts.length - 1) keep.push([cuts[i + 1], 1]);
+    return { o, kind: 'l', rm: `M${P_(pt(cuts[i]))}L${P_(pt(cuts[i + 1]))}`, apply: () => { o.del = true; return keep.map(([u, v]) => { const n = addPiece(pt(u), pt(v), o); if (o.col) n.col = o.col; if (o.layer) n.layer = o.layer; return n; }); } }; }
+  if (H.kind === 'a') { const a = o, full = arcFull(a); const cuts = arcCuts(a); const ang = nang(Math.atan2(p[1] - a.c[1], p[0] - a.c[0]) / D2R); let pieces;
+    if (full) { if (cuts.length < 2) return { o, msg: [cuts.length ? 'วงกลมมีจุดตัดเพียง 1 จุด' : 'วงกลมนี้ไม่มีเส้นอื่นตัดหรือสัมผัส', 'วงกลมเต็มวงต้องมีเส้นตัดอย่างน้อย 2 จุดจึงจะ Trim ได้'] }; const c2 = [...cuts, cuts[0] + 360]; pieces = cuts.map((c, i) => [c, c2[i + 1]]); }
+    else { const cs = cuts.map(t => { let x = t; while (x < a.a0 - .01) x += 360; while (x > a.a1 + .01) x -= 360; return x; }).filter(x => x > a.a0 + .05 && x < a.a1 - .05).sort((x, y) => x - y); if (!cs.length) return { o, msg: ['ส่วนโค้งนี้ไม่มีเส้นอื่นตัดผ่าน', 'ถ้าต้องการเอาออกทั้งเส้น ใช้ "ลบทั้งเส้น"'] }; const b = [a.a0, ...cs, a.a1]; pieces = b.slice(0, -1).map((x, i) => [x, b[i + 1]]); }
+    const hit = pieces.findIndex(([x, y]) => [ang, ang + 360, ang - 360].some(v => v >= x - .01 && v <= y + .01)); if (hit < 0) return null; const [h0, h1] = pieces[hit];
+    const keep = full ? [[h1, h0 + 360]] : [[a.a0, h0], [h1, a.a1]].filter(([x, y]) => y - x > .3);
+    return { o, kind: 'a', rm: arcD(a.c, a.r, h0, h1), apply: () => { a.del = true; return keep.map(([x, y]) => { const s0 = Math.round(nang(x) * 1000) / 1000; const n = mkArcFrom(a, a.c, a.r, s0, Math.round((s0 + (y - x)) * 1000) / 1000); n.trim = 1; if (a.col) n.col = a.col; return n; }); } }; }
+  const e = o, tp = ellParam(e, p); const cuts = ellCuts(e).filter(t => inERange(e, t, -.05) || eFull(e)); let pieces;
+  if (eFull(e)) { if (cuts.length < 2) return { o, msg: ['วงรีต้องมีจุดตัดอย่างน้อย 2 จุด', 'เขียนเส้นที่ตัดหรือสัมผัสวงรีก่อน แล้วจึง Trim'] }; const c2 = [...cuts, cuts[0] + 360]; pieces = cuts.map((c, i) => [c, c2[i + 1]]); }
+  else { const lo = eT0(e), hi = eT1(e); const cs = cuts.map(t => { let x = t; while (x < lo) x += 360; while (x > hi) x -= 360; return x; }).filter(x => x > lo + .05 && x < hi - .05).sort((x, y) => x - y); if (!cs.length) return { o, msg: ['ช่วงนี้ไม่มีจุดตัด', 'ถ้าต้องการเอาออกทั้งเส้น ใช้ "ลบทั้งเส้น"'] }; const b = [lo, ...cs, hi]; pieces = b.slice(0, -1).map((x, i) => [x, b[i + 1]]); }
+  const hit = pieces.findIndex(([x, y]) => [tp, tp + 360, tp - 360].some(v => v >= x && v <= y)); if (hit < 0) return null; const [h0, h1] = pieces[hit];
+  const keep = eFull(e) ? [[h1, h0 + 360]] : pieces.filter((_, i) => i !== hit);
+  return { o, kind: 'e', rm: ellD(e, h0, h1), apply: () => { e.del = true; return keep.filter(([x, y]) => y - x >= 1.5).map(([x, y]) => { const n = makeEllPiece(e, x, y); if (e.col) n.col = e.col; return n; }); } }; }
+function trimAt(p, r, quiet) { const P = trimPlan(p, r);
+  if (!P) { if (!quiet) info('แตะบนส่วนของเส้นที่ต้องการตัดออก', 'Trim ใช้ได้กับเส้นตรง วงกลม ส่วนโค้ง และวงรี · ลากเส้นผ่านหลายส่วนเพื่อตัดทีเดียว (Power Trim)'); return 0; }
+  if (P.msg) { if (!quiet) info(P.msg[0], P.msg[1], 'trim'); return 0; }
+  const made = P.apply(); U.trimPv = null; if (quiet) return 1; bump();
+  const bad = made.filter(x => x.err && x.err.cat !== 'line' && !x.err.soft).length; const nm = P.kind === 'l' ? 'เส้นตรง' : P.kind === 'a' ? (arcFull(P.o) ? 'วงกลม' : 'ส่วนโค้ง') : 'วงรี';
+  if (!bad) good(`ตัด${nm}แล้ว (Trim) ✓`, P.kind === 'a' && arcFull(P.o) ? 'วงกลมกลายเป็นส่วนโค้ง เหลือเฉพาะส่วนที่ต้องการ' : 'ตัดช่วงที่เลือกออกแล้ว'); else info(`ตัด${nm}แล้ว (Trim)`, 'ส่วนที่เหลือยังไม่ตรงแบบ (สีแดง) ตัดต่อหรือลบออก'); return 1; }
+function fenceHits(F) { const H = []; let base = 0;
+  for (let i = 0; i < F.length - 1; i++) { const A = F[i], B = F[i + 1], d = sub(B, A), L = Math.hypot(...d); if (L < 1e-6) continue; const at = t => ({ q: add(A, mul(d, t)), s: base + t * L });
+    for (const l of live(S.lines)) { const x = segInter(A, B, l.a, l.b); if (x) H.push({ q: x, s: base + dist(A, x) }); }
+    for (const a of live(S.arcs)) { const f = sub(A, a.c), AA = dot(d, d), BB = 2 * dot(f, d), CC = dot(f, f) - a.r * a.r, D = BB * BB - 4 * AA * CC; if (D < 0) continue; for (const sg of [-1, 1]) { const t = (-BB + sg * Math.sqrt(D)) / (2 * AA); if (t < 0 || t > 1) continue; const h = at(t); if (inARange(a, nang(Math.atan2(h.q[1] - a.c[1], h.q[0] - a.c[0]) / D2R), 0)) H.push(h); } }
+    for (const e of live(S.ells || [])) for (const t of rootsAlong(Math.max(20, Math.ceil(L * 2)), 0, 1, t => ellK(e, add(A, mul(d, t))), t => inERange(e, ellParam(e, add(A, mul(d, t))), 0))) H.push(at(t));
+    base += L; }
+  return H.sort((x, y) => x.s - y.s); }
+function powerTrim(F) { const H = fenceHits(F); if (!H.length) { info('เส้นที่ลากไม่ได้ตัดผ่านวัตถุใด', 'Power Trim: ลากเส้นผ่านส่วนของเส้นที่ต้องการตัดออก (ลากผ่านได้หลายเส้น)'); return; }
+  let n = 0; const rr = .02 + (U.k || .3) * .2; batch(() => { for (const h of H) n += trimAt(h.q, rr, true); });
+  if (n) good(`Power Trim ✓ ตัดออก ${n} ส่วน`, 'ลากผ่านเส้นอื่นต่อได้ · Enter หรือ Esc = จบ'); else info('ไม่มีส่วนที่ตัดได้', 'ส่วนที่ลากผ่านไม่มีจุดตัดกับเส้นอื่น ใช้ "ลบทั้งเส้น" แทน'); }
+function trimHover(p, r) { if (!(S.tool === 'erase' && U.eraseMode === 'trim')) { if (U.trimPv) { U.trimPv = null; renderOver(); } return; } const P = p && trimPlan(p, r); const v = P && P.rm || null; if (v !== U.trimPv) { U.trimPv = v; renderOver(); } }
+
 function erase(p, r) {
   let best = null, bd = r;
   const test = (o, d) => { if (o.err) d -= 0.6; if (d < bd) { bd = d; best = o; } };
@@ -1945,7 +1993,7 @@ function renderCtx() {
   } else if (t === 'prot') {
     h = `<span class="lab">โปรแทรกเตอร์ (Protractor)</span>${U.protRef ? `<span>จุดยอดมุม ${ptxt(U.protRef)}</span>` : '<span class="hint" style="flex-basis:auto">แตะจุดยอดมุม</span>'}<label>มุม <input id="dtPA" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(U.protA || '')}">°</label><label>ระยะ <input id="dtPD" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-calc="1" value="${esc(U.protD || '')}"> mm</label><button class="b go" data-act="pmark">ทำเครื่องหมาย ✓</button><span class="hint">ใช้กับมุมที่ฉากทำไม่ได้เท่านั้น แล้วใช้ "ขอบตรงต่อจุด" ลากเส้นผ่านจุด</span>`;
   } else if (t === 'conn') h = `<span class="lab">ขอบตรงต่อจุด (Straightedge)</span><span class="hint" style="flex-basis:auto">${U.connA ? 'แตะจุดที่สอง' : 'แตะจุดแรก (จุดล่าง)'}</span>${U.connA ? '<button class="b" data-act="cancel">ยกเลิก</button>' : ''}<span class="hint">ใช้ลากเส้นเอียงที่ไม่ใช่มุมของฉาก ผ่านจุดสองจุดที่วัดไว้แล้ว</span>`;
-  else if (t === 'erase') h = `<span class="lab">ยางลบ (Eraser)</span><span class="seg">${[['all', 'ลบทั้งเส้น'], ['trim', '✂ ตัดเส้นเกิน (Trim)']].map(([k, l]) => `<button class="b" data-em="${k}" aria-pressed="${(U.eraseMode || 'all') === k}">${l}</button>`).join('')}</span>${U.eraseMode === 'trim' ? '<span class="hint" style="flex-basis:auto">✂ แตะบนช่วงของเส้นที่เกินออกไป ระบบลบเฉพาะช่วงระหว่างจุดตัดกับเส้นอื่น (เหมือนใช้แผ่นกันลบลบเฉพาะส่วน)</span>' : ''}<label><input type="checkbox" id="dtShield" ${S.shield ? 'checked' : ''}> วางแผ่นกันลบ (Erasing shield)</label><span class="hint">แตะเส้น เครื่องหมาย หรือขนาดที่ต้องการลบ · เส้นสีแดงมี ⚠ คือเส้นที่ผิดและต้องลบ</span>`;
+  else if (t === 'erase') h = `<span class="lab">ยางลบ (Eraser)</span><span class="seg">${[['all', 'ลบทั้งเส้น'], ['trim', '✂ ตัดเส้นเกิน (Trim)']].map(([k, l]) => `<button class="b" data-em="${k}" aria-pressed="${(U.eraseMode || 'all') === k}">${l}</button>`).join('')}</span>${U.eraseMode === 'trim' ? '<span class="hint" style="flex-basis:auto">✂ แตะช่วงที่เกิน (เส้นตรง วงกลม ส่วนโค้ง วงรี) ระบบลบเฉพาะช่วงระหว่างจุดตัด · <b>Power Trim:</b> กดลากเส้นผ่านหลายช่วงเพื่อตัดทีเดียว</span>' : ''}<label><input type="checkbox" id="dtShield" ${S.shield ? 'checked' : ''}> วางแผ่นกันลบ (Erasing shield)</label><span class="hint">แตะเส้น เครื่องหมาย หรือขนาดที่ต้องการลบ · เส้นสีแดงมี ⚠ คือเส้นที่ผิดและต้องลบ</span>`;
   else if (t === 'dim') {
     const k = U.dimKind; const need = k === 'H' || k === 'V' ? 2 : 1;
     const dm = U.dimMode || 'par';
@@ -2268,6 +2316,7 @@ function setupPointer() {
     else if (!S.finished && U.toolVis !== 'hide' && (S.tool === 'sq45' || S.tool === 'sq30') && hitSq(p)) target = 'sq';
     else if (!S.finished && U.toolVis !== 'hide' && hitTsq(p) && (['tsq', 'sq45', 'sq30'].includes(S.tool) || (S.tsq.free && (!S.tool || ['line', 'proj', 'scale'].includes(S.tool))))) target = 'tsq';
     if (e.button === 1) { target = 'pan'; e.preventDefault(); }
+    else if (target === 'pan' && !S.finished && S.tool === 'erase' && U.eraseMode === 'trim') target = 'fence';
     else if (target === 'pan' && !S.finished && ((S.tool === 'sel' && !U.selOp && e.pointerType === 'mouse') || (S.tool === 'cc' && U.cc && U.cc.st === 'sel'))) target = 'win';
     drag = { target, x0: e.clientX, y0: e.clientY, p0: p, moved: false, ty0: S.tsq.y, tdx0: S.tsq.dx || 0, sx0: S.sq.x, v0: { ...U.view }, warnEl, pt: e.pointerType, tx: tx && tx.id, tp0: tx && tx.p.slice() };
   });
@@ -2278,6 +2327,7 @@ function setupPointer() {
     if (!drag && S.tool === 'line' && U.ln && U.ln.p && e.pointerType === 'mouse') { const pp = toPaper(e); const q = aim(pp, snapR(e), U.ln.p); trkAdd(q); U.lnExact = !!(q.k && (q.k !== 'grid' || !angList())); U.mouse = U.lnExact ? q.p : pp; U.lnMouse = true; U.hover = q.k ? q.p : null; U.hoverK = q.k; U.hoverL = q.L || null; renderOver(); return; }
     if (!drag && S.tool === 'cc' && U.cc && e.pointerType === 'mouse') { const pp = toPaper(e); if (U.cc.st === 'sel' || U.cc.st === 'obj') { U.ccM = pp; return; } const q = ccPt(pp, snapR(e)); trkAdd(q); U.ccM = q.p; U.hover = q.k ? q.p : null; U.hoverK = q.k; U.hoverL = q.L || null; renderOver(); return; }
     if (!drag) { // hover snap
+      if (e.pointerType === 'mouse' && S.tool === 'erase') trimHover(toPaper(e), snapR(e) * 1.1);
       if (e.pointerType === 'mouse' && S.tool && !['erase'].includes(S.tool)) { const pp = toPaper(e); const q = S.tool === 'bal' && U.balP ? { p: pp } : FREE_T.includes(S.tool) ? aim(pp, snapR(e), S.tool === 'ldr' && U.ldr && U.ldr.p && !U.ldr.q ? U.ldr.p : undefined) : nearestSnap(pp, snapR(e)); if (q) trkAdd(q); const h = q && (q.k || S.tool === 'bal') ? q.p : null; const kk = q ? q.k : null; if ((h && (!U.hover || dist(h, U.hover) > 1e-6)) || (!h && U.hover) || kk !== U.hoverK || q && q.L || U.hoverL) { U.hover = h; U.hoverK = kk; U.hoverL = q && q.L || null; renderOver(); } }
       return;
     }
@@ -2285,7 +2335,8 @@ function setupPointer() {
     if (!drag.moved && Math.hypot(dx, dy) > 6) drag.moved = true;
     if (!drag.moved) return;
     const p = toPaper(e); const r = snapR(e);
-    if (drag.target === 'win') { U.win = { a: drag.p0, b: p }; renderOver(); }
+    if (drag.target === 'fence') { const F = U.fence || (U.fence = [drag.p0]); if (dist(F.at(-1), p) > (U.k || .3) * 4) F.push(p); else if (F.length > 1) F[F.length - 1] = p; else F.push(p); U.trimPv = null; renderOver(); }
+    else if (drag.target === 'win') { U.win = { a: drag.p0, b: p }; renderOver(); }
     else if (drag.target === 'txt') { const x = (S.texts || []).find(t => t.id === drag.tx); if (x) { const st = U.grid ? 1 : 2; let nx = Math.round((drag.tp0[0] + p[0] - drag.p0[0]) * st) / st, ny = Math.round((drag.tp0[1] + p[1] - drag.p0[1]) * st) / st; let gd = '';
         const w = Math.max(1, x.txt.length) * x.h * .62, cxo = x.al === 'c' ? 0 : w / 2; // snap text centre to view centres, baseline to other texts
         for (const k in TK.views) { const v = TK.views[k].box, c = (v[0] + v[2]) / 2; if (Math.abs(nx + cxo - c) < 2) { nx = c - cxo; gd += `M${f2(c)} -10V${-FRAME.y1}`; break; } }
@@ -2308,11 +2359,13 @@ function setupPointer() {
     if (drag.pinch) { if (PT.size < 2) { drag = null; renderAll(); } return; }
     const d = drag; drag = null;
     U.guide = null;
+    if (d.moved && d.target === 'fence') { const F = U.fence || []; U.fence = null; if (F.length > 1) powerTrim(F); renderAll(); return; }
+    if (d.target === 'fence') U.fence = null;
     if (d.moved) { if (d.target === 'win') { const W = U.win; U.win = null; if (W) { const n = winSel(W.a, W.b, e.shiftKey); if (S.tool === 'sel') { const L = ssObjs(); U.sel = L.length === 1 && L[0].txt == null ? L[0].id : null; } cmdEcho('', `${W.b[0] < W.a[0] ? 'Crossing (ตัดผ่าน)' : 'Window (หน้าต่าง)'}: พบ ${n} ชิ้น · เลือกอยู่ ${ssObjs().length} ชิ้น`); } renderAll(); return; } if (d.target === 'txt') { if (S.tool !== 'text') S.tool = 'text'; const x = txtObj(); if (x) { U.txtVal = x.txt; U.txtH = String(x.h); U.txtAl = x.al; U.txtPos = null; } bump(); return; } if (d.target !== 'pan') { save(); renderAll(); } else renderAll(); return; }
     if (d.warnEl && S.tool !== 'erase') { const id = d.warnEl.dataset.id; const o = [...S.lines, ...S.arcs, ...S.dims, ...(S.hatch || []), ...(S.bal || [])].find(x => x.id === id); if (o && o.err) toast(o.err.soft ? 'info' : 'warn', o.err.title, o.err.msg); return; }
     tap(d.p0, e);
   };
-  svg.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !(drag && drag.moved)) xhDraw(toPaper(e)); else if (drag && drag.moved) xhDraw(null); }); svg.addEventListener('pointerleave', () => xhDraw(null));
+  svg.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !(drag && drag.moved)) xhDraw(toPaper(e)); else if (drag && drag.moved) xhDraw(null); }); svg.addEventListener('pointerleave', () => { xhDraw(null); if (U.trimPv) { U.trimPv = null; renderOver(); } });
   svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', e => { PT.delete(e.pointerId); drag = null; });
   svg.addEventListener('wheel', e => { e.preventDefault(); const q = toSvg(e); zoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, q[0], q[1]); renderOver(); }, { passive: false });
 }
