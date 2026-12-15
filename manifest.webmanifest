@@ -1,0 +1,22 @@
+{
+  "name": "เรียนเขียนแบบเครื่องกล + โต๊ะเขียนแบบ",
+  "short_name": "เขียนแบบ",
+  "description": "บทเรียนเขียนแบบเครื่องกล แบบฝึก และโต๊ะเขียนแบบเสมือน ใช้ได้แม้ไม่มีอินเทอร์เน็ต",
+  "lang": "th",
+  "start_url": "/offline/?app=1",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#0d3b8e",
+  "icons": [
+    { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "โต๊ะเขียนแบบ", "url": "/drafting-table/", "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "เขียนอิสระ (CAD)", "url": "/drafting-table/free/", "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "แบบฝึก 180 ชิ้น", "url": "/exercises/", "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

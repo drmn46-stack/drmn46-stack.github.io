@@ -436,3 +436,26 @@ svg.board.xhon{cursor:none}
 .ws .h{stroke:#000;stroke-width:.35;fill:none;stroke-dasharray:2.5 1}.ws .c{stroke:#000;stroke-width:.25;fill:none;stroke-dasharray:7 1 1 1}
 .ws .ah{fill:#000;stroke:none}.ws .hf{stroke:none}.ws text{fill:#000;font-size:3.2px}.ws .tx.lab{font-size:4.2px;font-weight:600}.ws .iso{stroke-width:.4}
 .dt-modal .card .ws{background:none}.dt-modal .card .ws .k{stroke-width:1.2}
+/* phone: fullscreen + landscape */
+html.dtfs,html.dtfs body{overflow:hidden}
+.dt.phone{position:relative}
+.dt.fs:not(:fullscreen){position:fixed;inset:0;z-index:9000;width:100vw;height:100vh;height:100dvh;min-height:0;background:#fff;border:0}
+.dt-rot{display:none;position:absolute;inset:0;z-index:9500;background:rgba(13,30,60,.93);color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;font:16px/1.6 Sarabun,'Noto Sans Thai',sans-serif}
+@media (orientation:portrait){.dt.phone.fs:not(.rotok) .dt-rot{display:flex}}
+.dt-rot .ic{font-size:54px;animation:dtrot 1.8s ease-in-out infinite}
+@keyframes dtrot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+.dt-rot b{font:600 22px Kanit,Sarabun,sans-serif}
+.dt-rot button{margin-top:8px;border:1.5px solid #fff;background:transparent;color:#fff;border-radius:10px;padding:8px 18px}
+.dt-fsfab{display:none}
+.dt.phone:not(.fs) .dt-fsfab{display:flex;position:absolute;right:12px;bottom:74px;z-index:40;flex-direction:column;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;border:0;background:#0d3b8e;color:#fff;font-size:22px;line-height:1.1;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.dt-fsfab small{font-size:10px}
+/* phone landscape fullscreen: shrink chrome so the paper gets the space */
+@media (max-height:520px){
+.dt.phone.fs .dt-top{zoom:.62}
+.dt.phone.fs .dt-ribbon{zoom:.58}
+.dt.phone.fs .dt-zoom{zoom:.6}
+.dt.phone.fs .dt-ctx{zoom:.68}
+.dt.phone.fs .dt-toast{zoom:.7}
+.dt.phone.fs .dt-cmd{zoom:.6}
+.dt.phone.fs .dt-cmd .hist{display:none}
+}
